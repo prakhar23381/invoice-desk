@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@google/genai": "^3.6.1",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
     "drizzle-orm": "^0.45.4",

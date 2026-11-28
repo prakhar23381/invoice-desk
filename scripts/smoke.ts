@@ -8,29 +8,22 @@ config({ path: ".env.local" });
 import Anthropic from "@anthropic-ai/sdk";
 import { neon } from "@neondatabase/serverless";
 import { list } from "@vercel/blob";
-import { CLAUDE_MODEL, FALLBACK_BETA, claude } from "../src/lib/claude";
+import { z } from "zod";
+import { activeModel, activeProvider, generateJson } from "../src/lib/llm";
 
 type Check = { name: string; run: () => Promise<string> };
 
 const checks: Check[] = [
   {
-    name: "Claude API",
+    name: `AI model (${activeProvider()} · ${activeModel()})`,
     run: async () => {
-      if (!process.env.ANTHROPIC_API_KEY)
-        throw new Error("ANTHROPIC_API_KEY not set");
-      const res = await claude().beta.messages.create({
-        model: CLAUDE_MODEL,
-        max_tokens: 1024,
-        betas: [FALLBACK_BETA],
-        fallbacks: "default",
-        output_config: { effort: "low" },
-        messages: [{ role: "user", content: "Reply with exactly: ok" }],
+      const res = await generateJson({
+        system: "You answer with JSON only.",
+        prompt: 'Return {"reply": "ok"}.',
+        schema: z.object({ reply: z.string() }),
+        effort: "low",
       });
-      if (res.stop_reason === "refusal") throw new Error("request was refused");
-      const text = res.content
-        .flatMap((b) => (b.type === "text" ? [b.text] : []))
-        .join("");
-      return `${res.model} replied "${text.trim()}"`;
+      return `replied "${res.data.reply}" in ${res.durationMs} ms`;
     },
   },
   {
