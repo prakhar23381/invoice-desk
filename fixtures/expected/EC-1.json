@@ -1,0 +1,40 @@
+{
+  "id": "EC-1",
+  "title": "One PO, several invoices: the third one overbills",
+  "tests": "Checks the PO's billing history, not just this one invoice.",
+  "core": true,
+  "file": "fixtures/invoices/files/coastal_coldchain_CCL-INV-1254.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "hold",
+    "reasons": [
+      "PO_OVERBILL"
+    ],
+    "matchedPo": "PO-2026-0377",
+    "explanation": "This invoice alone (₹1,12,500 for 9 trips) looks fine, but with the two earlier invoices (₹4,00,000) the PO is billed ₹5,12,500 against ₹5,00,000: 41 trips against 40 ordered, 2.5% over. Above the 1% tolerance, within the 5% reject limit, so a person should check."
+  },
+  "groundTruth": {
+    "vendorName": "Coastal Cold Chain Logistics Pvt Ltd",
+    "vendorGstin": "33AAHCC5562R1Z4",
+    "invoiceNumber": "CCL/INV/1254",
+    "invoiceDate": "2026-11-21",
+    "dueDate": "2027-01-05",
+    "poReference": "PO-2026-0377",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Reefer transport BLR-MAA lane, trips 3-20 Nov 2026",
+        "qty": 9,
+        "unit": "trips",
+        "rate": 12500,
+        "amount": 112500
+      }
+    ],
+    "subtotal": 112500,
+    "taxTotal": 13500,
+    "total": 126000,
+    "bankAccount": "921020034518890",
+    "bankIfsc": "UTIB0000081"
+  }
+}

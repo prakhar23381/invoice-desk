@@ -1,0 +1,40 @@
+{
+  "id": "EC-6",
+  "title": "Billed for goods not yet delivered",
+  "tests": "3-way match: invoice vs PO vs goods received.",
+  "core": false,
+  "file": "fixtures/invoices/files/ganga_steel_GSF-2611.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "hold",
+    "reasons": [
+      "QTY_OVER_RECEIVED"
+    ],
+    "matchedPo": "PO-2026-0399",
+    "explanation": "Invoice bills 100 racks; only 60 have been received. Pay for 60 or wait for the rest to arrive."
+  },
+  "groundTruth": {
+    "vendorName": "Ganga Steel Fabricators",
+    "vendorGstin": "09AAGFG2245D1ZP",
+    "invoiceNumber": "GSF/2611",
+    "invoiceDate": "2026-11-22",
+    "dueDate": "2026-12-22",
+    "poReference": "PO-2026-0399",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "MS Slotted Angle Rack 6 Tier",
+        "qty": 100,
+        "unit": "pcs",
+        "rate": 4800,
+        "amount": 480000
+      }
+    ],
+    "subtotal": 480000,
+    "taxTotal": 86400,
+    "total": 566400,
+    "bankAccount": "0751002100045671",
+    "bankIfsc": "PUNB0075100"
+  }
+}

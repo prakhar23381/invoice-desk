@@ -1,0 +1,47 @@
+{
+  "id": "HP-2",
+  "title": "Small price difference within tolerance",
+  "tests": "Tolerances are applied with judgment, not exact matching.",
+  "core": false,
+  "file": "fixtures/invoices/files/bharat_office_BOS-1418.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "approve",
+    "reasons": [
+      "PRICE_VARIANCE"
+    ],
+    "matchedPo": "PO-2026-0405",
+    "explanation": "Paper billed at ₹267 against ₹265 on the PO (+₹400 on the line), within tolerance, so it is approved with a note."
+  },
+  "groundTruth": {
+    "vendorName": "Bharat Office Supplies",
+    "vendorGstin": "27AACFB7310Q1Z9",
+    "invoiceNumber": "BOS/1418/26-27",
+    "invoiceDate": "2026-11-17",
+    "dueDate": "2026-12-17",
+    "poReference": "PO-2026-0405",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Copier Paper A4 75 GSM (500 sheets)",
+        "qty": 200,
+        "unit": "reams",
+        "rate": 267,
+        "amount": 53400
+      },
+      {
+        "description": "Toner Cartridge 88A (compatible)",
+        "qty": 20,
+        "unit": "pcs",
+        "rate": 2450,
+        "amount": 49000
+      }
+    ],
+    "subtotal": 102400,
+    "taxTotal": 18432,
+    "total": 120832,
+    "bankAccount": "001205021884",
+    "bankIfsc": "ICIC0000012"
+  }
+}

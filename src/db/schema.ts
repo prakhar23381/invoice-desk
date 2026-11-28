@@ -40,6 +40,10 @@ export const vendors = pgTable("vendors", {
   name: text("name").notNull(),
   aliases: text("aliases").array().notNull().default([]),
   taxId: text("tax_id"),
+  address: text("address"),
+  email: text("email"),
+  phone: text("phone"),
+  bankName: text("bank_name"),
   bankAccount: text("bank_account"),
   bankIfsc: text("bank_ifsc"),
   paymentTermsDays: integer("payment_terms_days").notNull().default(30),
@@ -63,8 +67,10 @@ export const poLines = pgTable("po_lines", {
   poId: uuid("po_id").notNull().references(() => purchaseOrders.id, { onDelete: "cascade" }),
   lineNo: integer("line_no").notNull(),
   sku: text("sku"),
+  hsn: text("hsn"),
   description: text("description").notNull(),
   qty: numeric("qty", { precision: 12, scale: 3 }).notNull(),
+  unit: text("unit").notNull().default("pcs"),
   unitPrice: money("unit_price").notNull(),
   taxRate: numeric("tax_rate", { precision: 5, scale: 2 }).notNull().default("18"),
 });
@@ -116,6 +122,8 @@ export const invoices = pgTable("invoices", {
   runId: uuid("run_id").references(() => runs.id, { onDelete: "set null" }), // null for seeded history
   vendorId: uuid("vendor_id").references(() => vendors.id),
   poId: uuid("po_id").references(() => purchaseOrders.id),
+  /** PO reference exactly as printed on the invoice. */
+  poReference: text("po_reference"),
   invoiceNumber: text("invoice_number"),
   invoiceNumberNorm: text("invoice_number_norm"),
   invoiceDate: timestamp("invoice_date", { withTimezone: true }),

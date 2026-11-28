@@ -1,0 +1,52 @@
+{
+  "id": "HP-1",
+  "title": "Clean invoice, exact PO match",
+  "tests": "The full pipeline end to end on a well-formed invoice.",
+  "core": true,
+  "file": "fixtures/invoices/files/acme_inv_0587.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "approve",
+    "reasons": [],
+    "matchedPo": "PO-2026-0412",
+    "explanation": "Vendor known, PO quoted, every line matches the PO price and quantity, goods fully received, totals add up."
+  },
+  "groundTruth": {
+    "vendorName": "Acme Packaging Solutions Pvt Ltd",
+    "vendorGstin": "29AAKCA4821M1ZA",
+    "invoiceNumber": "ACM/2026/0587",
+    "invoiceDate": "2026-11-20",
+    "dueDate": "2026-12-20",
+    "poReference": "PO-2026-0412",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Corrugated Box 5 Ply 18x12x12 inch",
+        "qty": 2000,
+        "unit": "pcs",
+        "rate": 42.5,
+        "amount": 85000
+      },
+      {
+        "description": "LDPE Liner Bag - Food Grade",
+        "qty": 5000,
+        "unit": "pcs",
+        "rate": 6.2,
+        "amount": 31000
+      },
+      {
+        "description": "BOPP Tape 48mm x 65m",
+        "qty": 200,
+        "unit": "rolls",
+        "rate": 95,
+        "amount": 19000
+      }
+    ],
+    "subtotal": 135000,
+    "taxTotal": 24300,
+    "total": 159300,
+    "bankAccount": "50200048213377",
+    "bankIfsc": "HDFC0001234"
+  }
+}

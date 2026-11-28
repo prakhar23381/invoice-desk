@@ -1,0 +1,54 @@
+{
+  "id": "EC-4",
+  "title": "Scanned bill, tax included in prices, a line total that is wrong",
+  "tests": "Handles messy input honestly instead of guessing.",
+  "core": true,
+  "file": "fixtures/invoices/files/evergreen_scan_0047.pdf",
+  "scanned": true,
+  "expected": {
+    "decision": "hold",
+    "reasons": [
+      "MATH_MISMATCH"
+    ],
+    "matchedPo": "PO-2026-0430",
+    "explanation": "Toor dal line shows ₹1,32,900 but 1000 × ₹123.90 = ₹1,23,900, so the lines add up to ₹2,57,850 while the bill total is ₹2,48,850. Prices include 5% GST; ex-tax they match the PO. The process flags the mismatch instead of picking a number."
+  },
+  "groundTruth": {
+    "vendorName": "Evergreen Agro Produce LLP",
+    "vendorGstin": "29AAJFE6604G1ZD",
+    "invoiceNumber": "EAP/047",
+    "invoiceDate": "2026-11-19",
+    "dueDate": null,
+    "poReference": "Order Ref 2026/0430",
+    "currency": "INR",
+    "pricesIncludeTax": true,
+    "lines": [
+      {
+        "description": "Basmati Rice 25kg bag",
+        "qty": 40,
+        "unit": "bags",
+        "rate": 2257.5,
+        "amount": 90300
+      },
+      {
+        "description": "Toor Dal",
+        "qty": 1000,
+        "unit": "kg",
+        "rate": 123.9,
+        "amount": 132900
+      },
+      {
+        "description": "Turmeric Powder",
+        "qty": 200,
+        "unit": "kg",
+        "rate": 173.25,
+        "amount": 34650
+      }
+    ],
+    "subtotal": 237000,
+    "taxTotal": 11850,
+    "total": 248850,
+    "bankAccount": "0412201004587",
+    "bankIfsc": "CNRB0000412"
+  }
+}

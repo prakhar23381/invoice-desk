@@ -42,3 +42,6 @@ next-env.d.ts
 
 # allow the env template
 !.env.example
+
+# invoice preview images (rebuild with pnpm fixtures)
+/fixtures/invoices/preview/

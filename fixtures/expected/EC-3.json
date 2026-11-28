@@ -1,0 +1,47 @@
+{
+  "id": "EC-3",
+  "title": "No PO number on the invoice",
+  "tests": "Matching under uncertainty, and knowing when to ask a person.",
+  "core": true,
+  "file": "fixtures/invoices/files/deccan_chem_DIC-0931.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "hold",
+    "reasons": [
+      "PO_INFERRED"
+    ],
+    "topPoCandidate": "PO-2026-0389",
+    "explanation": "No PO quoted. The vendor has three open POs worth ₹1.24–1.32 lakh, so amount alone is ambiguous; line items match PO-2026-0389 exactly. Suggest it, but a person confirms."
+  },
+  "groundTruth": {
+    "vendorName": "Deccan Industrial Chemicals Ltd",
+    "vendorGstin": "36AABCD3398L1Z9",
+    "invoiceNumber": "DIC/26-27/0931",
+    "invoiceDate": "2026-11-12",
+    "dueDate": "2026-12-12",
+    "poReference": null,
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Sodium Hypochlorite Soln. 12% w/v (HDPE carboys)",
+        "qty": 3000,
+        "unit": "L",
+        "rate": 18,
+        "amount": 54000
+      },
+      {
+        "description": "Citric Acid Anhydrous IP",
+        "qty": 500,
+        "unit": "kg",
+        "rate": 140,
+        "amount": 70000
+      }
+    ],
+    "subtotal": 124000,
+    "taxTotal": 22320,
+    "total": 146320,
+    "bankAccount": "38912045671",
+    "bankIfsc": "SBIN0020456"
+  }
+}

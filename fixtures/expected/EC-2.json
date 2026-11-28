@@ -1,0 +1,40 @@
+{
+  "id": "EC-2",
+  "title": "Resubmitted invoice with a reformatted number",
+  "tests": "Duplicate detection that catches more than an exact match.",
+  "core": true,
+  "file": "fixtures/invoices/files/acme_inv_542.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "reject",
+    "reasons": [
+      "DUP_EXACT"
+    ],
+    "matchedPo": "PO-2026-0398",
+    "explanation": "ACM-2026-542 is the same invoice number as the already-approved ACM/2026/0542 once separators and leading zeros are ignored, with the same vendor, PO and amount (₹70,800). Paying it would pay twice."
+  },
+  "groundTruth": {
+    "vendorName": "Acme Packaging Solutions Pvt Ltd",
+    "vendorGstin": "29AAKCA4821M1ZA",
+    "invoiceNumber": "ACM-2026-542",
+    "invoiceDate": "2026-11-18",
+    "dueDate": "2026-12-18",
+    "poReference": "PO-2026-0398",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Stretch Film Roll 500mm 23 Micron",
+        "qty": 120,
+        "unit": "rolls",
+        "rate": 500,
+        "amount": 60000
+      }
+    ],
+    "subtotal": 60000,
+    "taxTotal": 10800,
+    "total": 70800,
+    "bankAccount": "50200048213377",
+    "bankIfsc": "HDFC0001234"
+  }
+}

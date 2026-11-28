@@ -1,0 +1,40 @@
+{
+  "id": "EC-5",
+  "title": "Known vendor, new bank account",
+  "tests": "Fraud awareness: payment details changed on an invoice.",
+  "core": false,
+  "file": "fixtures/invoices/files/fortune_facility_FFS-1124.pdf",
+  "scanned": false,
+  "expected": {
+    "decision": "hold",
+    "reasons": [
+      "VENDOR_BANK_CHANGED"
+    ],
+    "matchedPo": "PO-2026-0418",
+    "explanation": "Everything matches the PO, but the bank account on the invoice (Yes Bank …4412) differs from the one on file (Kotak …4620). Changed bank details on an invoice are a classic payment-fraud pattern; verify with the vendor by phone before paying."
+  },
+  "groundTruth": {
+    "vendorName": "Fortune Facility Services Pvt Ltd",
+    "vendorGstin": "29AADCF9127H1ZE",
+    "invoiceNumber": "FFS/1124",
+    "invoiceDate": "2026-11-25",
+    "dueDate": "2026-12-25",
+    "poReference": "PO-2026-0418",
+    "currency": "INR",
+    "pricesIncludeTax": false,
+    "lines": [
+      {
+        "description": "Housekeeping Services - Peenya Plant (Nov 2026)",
+        "qty": 1,
+        "unit": "month",
+        "rate": 85000,
+        "amount": 85000
+      }
+    ],
+    "subtotal": 85000,
+    "taxTotal": 15300,
+    "total": 100300,
+    "bankAccount": "029861900004412",
+    "bankIfsc": "YESB0000298"
+  }
+}
