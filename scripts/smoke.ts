@@ -23,7 +23,7 @@ const checks: Check[] = [
         schema: z.object({ reply: z.string() }),
         effort: "low",
       });
-      return `replied "${res.data.reply}" in ${res.durationMs} ms`;
+      return `${res.model} replied "${res.data.reply}" in ${res.durationMs} ms`;
     },
   },
   {

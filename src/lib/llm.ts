@@ -36,14 +36,28 @@ export interface JsonResult<T> {
   durationMs: number;
 }
 
-export const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+/**
+ * Gemini models to try, in order. Free-tier models sometimes return 503
+ * ("high demand"); when that happens the call moves to the next model.
+ * Override with GEMINI_MODELS=a,b,c.
+ */
+export const GEMINI_MODELS = (
+  process.env.GEMINI_MODELS ??
+  "gemini-3.6-flash,gemini-3.5-flash,gemini-3.8-flash"
+)
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
+/** Give up on a single model call after this long (PDF extraction can be slow). */
+const GEMINI_TIMEOUT_MS = 90_000;
 
 export function activeProvider(): Provider {
   return process.env.LLM_PROVIDER === "claude" ? "claude" : "gemini";
 }
 
 export function activeModel(): string {
-  return activeProvider() === "claude" ? CLAUDE_MODEL : GEMINI_MODEL;
+  return activeProvider() === "claude" ? CLAUDE_MODEL : GEMINI_MODELS[0];
 }
 
 export async function generateJson<T extends z.ZodType>(
@@ -73,7 +87,10 @@ async function viaGemini<T extends z.ZodType>(
   req: JsonRequest<T>,
 ): Promise<JsonResult<z.infer<T>>> {
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
-  gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  gemini ??= new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+  });
 
   const parts = [
     ...(req.pdf
@@ -90,9 +107,9 @@ async function viaGemini<T extends z.ZodType>(
   ];
 
   const started = Date.now();
-  const res = await withRetry(() =>
+  const { res, model } = await withModelFallback((model) =>
     gemini!.models.generateContent({
-      model: GEMINI_MODEL,
+      model,
       contents: [{ role: "user", parts }],
       config: {
         systemInstruction: req.system,
@@ -114,25 +131,44 @@ async function viaGemini<T extends z.ZodType>(
   return {
     data: req.schema.parse(JSON.parse(text)),
     provider: "gemini",
-    model: GEMINI_MODEL,
+    model,
     inputTokens: res.usageMetadata?.promptTokenCount,
     outputTokens: res.usageMetadata?.candidatesTokenCount,
     durationMs: Date.now() - started,
   };
 }
 
-/** Free-tier limits are tight: retry rate-limit and server errors with backoff. */
-async function withRetry<R>(fn: () => Promise<R>, attempts = 4): Promise<R> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn();
-    } catch (err) {
-      const retryable =
-        err instanceof ApiError && (err.status === 429 || err.status >= 500);
-      if (!retryable || i >= attempts - 1) throw err;
-      await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
+function isRetryable(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status === 429 || err.status >= 500;
+  // Timeouts and dropped connections
+  return (
+    err instanceof Error &&
+    /timeout|timed out|abort|ECONNRESET|fetch failed/i.test(err.message)
+  );
+}
+
+/**
+ * Try each model in GEMINI_MODELS once; on a retryable error move to the next.
+ * If every model fails, wait and go round again (up to `rounds` times).
+ */
+async function withModelFallback<R>(
+  call: (model: string) => Promise<R>,
+  rounds = 3,
+): Promise<{ res: R; model: string }> {
+  let lastErr: unknown;
+  for (let round = 0; round < rounds; round++) {
+    for (const model of GEMINI_MODELS) {
+      try {
+        return { res: await call(model), model };
+      } catch (err) {
+        if (!isRetryable(err)) throw err;
+        lastErr = err;
+      }
     }
+    if (round < rounds - 1)
+      await new Promise((r) => setTimeout(r, 3000 * 2 ** round));
   }
+  throw lastErr;
 }
 
 // ---------- Claude ----------
