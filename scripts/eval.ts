@@ -193,7 +193,7 @@ async function main() {
   for (const model of models) {
     if (model) process.env.GEMINI_MODELS = model;
     const label = opts.cached
-      ? "Cached extractions (rules only)"
+      ? "Cached model extractions (saved from earlier live Gemini runs; no new AI calls)"
       : activeProvider() === "claude"
         ? "Claude"
         : model ?? `Default model order (${geminiModels().join(" → ")})`;
