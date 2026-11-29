@@ -18,7 +18,7 @@
     "vendorGstin": "09AAGFG2245D1ZP",
     "invoiceNumber": "GSF/2611",
     "invoiceDate": "2026-11-22",
-    "dueDate": "2026-12-22",
+    "dueDate": null,
     "poReference": "PO-2026-0399",
     "currency": "INR",
     "pricesIncludeTax": false,

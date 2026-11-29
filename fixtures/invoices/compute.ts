@@ -99,7 +99,8 @@ export function groundTruth(doc: InvoiceDoc) {
     vendorGstin: doc.vendorGstin,
     invoiceNumber: s.invoiceNumber,
     invoiceDate: s.invoiceDate,
-    dueDate: s.dueDate ?? null,
+    // Only the classic and modern layouts print a due date; Tally shows payment terms in days.
+    dueDate: s.template === "classic" || s.template === "modern" ? (s.dueDate ?? null) : null,
     poReference: s.poRef,
     currency: "INR",
     pricesIncludeTax: Boolean(s.pricesIncludeTax),

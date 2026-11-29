@@ -50,3 +50,10 @@ export function amountInWords(amount: number): string {
   const words = parts.join(" ") || "Zero";
   return `Rupees ${words}${paise ? ` and ${belowHundred(paise)} Paise` : ""} Only`;
 }
+
+const inrShort = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+/** 159300 → "₹1,59,300"; 1234.5 → "₹1,234.5". For sentences, where ".00" is noise. */
+export function rupees(n: number): string {
+  return `₹${inrShort.format(n)}`;
+}

@@ -22,6 +22,8 @@ pnpm dev                     # http://localhost:3000
 | `pnpm dev` | Run the app locally |
 | `pnpm smoke` | Check the external services with the current `.env.local` |
 | `pnpm seed` | Reset the database to the demo starting state (vendors, POs, receipts, past invoices, rule settings) |
+| `pnpm run:invoice <file.pdf>` | Run the pipeline on one PDF and print every stage (`--fresh` skips the extraction cache, `--no-explain` skips the second AI call, `--json` dumps the result) |
+| `pnpm eval [ID…]` | Run every scenario and score decisions and extracted fields; writes [eval/RESULTS.md](eval/RESULTS.md) (`--cached` tests the rules only, `--models a,b` compares models, `--explain` includes the AI explanation) |
 | `pnpm fixtures [ID…]` | Rebuild the demo invoice PDFs and expected outcomes (then run `pnpm seed`) |
 | `pnpm db:generate` | Generate a SQL migration from `src/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations to the database |
@@ -53,5 +55,21 @@ A fictional buyer, **Kestrel Foods Pvt Ltd** (Bengaluru), with 8 vendors, 12 pur
 | EC-4 | `evergreen_scan_0047.pdf` | Scanned bill, prices incl. GST, one line total wrong | Hold |
 | EC-5 | `fortune_facility_FFS-1124.pdf` | Known vendor, new bank account | Hold |
 | EC-6 | `ganga_steel_GSF-2611.pdf` | Billed 100 racks, 60 received | Hold |
+
+## How a decision is made
+
+Nine stages, each recorded as a step ([src/pipeline/run.ts](src/pipeline/run.ts)):
+
+1. **Intake** — SHA-256 of the file; an identical file seen before is a duplicate.
+2. **Read the PDF** — page count, digital or scanned (no text layer).
+3. **Extract** *(AI)* — the model transcribes the invoice to a fixed schema with per-field confidence. It is told never to correct numbers.
+4. **Self-check** — line math, subtotal + tax = total, required fields, dates, GSTIN checksum, low-confidence key fields.
+5. **Vendor match** — by GSTIN, then fuzzy name; bank details compared with the vendor master.
+6. **PO match + validate** — PO quoted (exact or normalised, e.g. "Order Ref 2026/0430" → PO-2026-0430) or inferred from line items and amount; duplicates by normalised invoice number or same amount within 30 days; price vs PO (2-way); quantity vs goods received (3-way, goods only — SAC codes starting 99 are services); total billed so far on the PO.
+7. **Decide** — any reject rule → reject; any hold rule → hold; otherwise approve (notes kept). No AI.
+8. **Explain** *(AI)* — summary, the reviewer's question for holds, and a vendor email for rejects. Falls back to a template if the model is unavailable.
+9. **Output** — ready to pay / review queue / vendor email.
+
+Rule codes and thresholds: [src/pipeline/types.ts](src/pipeline/types.ts), [src/lib/settings.ts](src/lib/settings.ts).
 
 Scenario definitions: [fixtures/invoices/scenarios.ts](fixtures/invoices/scenarios.ts). Expected outcomes with ground-truth fields: [fixtures/expected/](fixtures/expected/).

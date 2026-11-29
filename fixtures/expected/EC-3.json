@@ -18,7 +18,7 @@
     "vendorGstin": "36AABCD3398L1Z9",
     "invoiceNumber": "DIC/26-27/0931",
     "invoiceDate": "2026-11-12",
-    "dueDate": "2026-12-12",
+    "dueDate": null,
     "poReference": null,
     "currency": "INR",
     "pricesIncludeTax": false,

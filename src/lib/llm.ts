@@ -25,6 +25,12 @@ export interface JsonRequest<T extends z.ZodType> {
   schema: T;
   /** How hard the model should think. */
   effort?: Effort;
+  /**
+   * Give up after this long overall, across retries and fallback models.
+   * Free-tier models can return 503 "high demand" for minutes; callers that
+   * have a fallback (e.g. a template explanation) should set a short budget.
+   */
+  budgetMs?: number;
 }
 
 export interface JsonResult<T> {
@@ -39,25 +45,29 @@ export interface JsonResult<T> {
 /**
  * Gemini models to try, in order. Free-tier models sometimes return 503
  * ("high demand"); when that happens the call moves to the next model.
- * Override with GEMINI_MODELS=a,b,c.
+ * Override with GEMINI_MODELS=a,b,c (read on every call, so the eval script
+ * can compare models in one process).
  */
-export const GEMINI_MODELS = (
-  process.env.GEMINI_MODELS ??
-  "gemini-3.6-flash,gemini-3.5-flash,gemini-3.8-flash"
-)
-  .split(",")
-  .map((m) => m.trim())
-  .filter(Boolean);
+export const DEFAULT_GEMINI_MODELS = "gemini-3.6-flash,gemini-3.5-flash,gemini-3.8-flash";
+
+export function geminiModels(): string[] {
+  return (process.env.GEMINI_MODELS || DEFAULT_GEMINI_MODELS)
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+}
 
 /** Give up on a single model call after this long (PDF extraction can be slow). */
 const GEMINI_TIMEOUT_MS = 90_000;
+/** Overall limit for one generateJson call when the caller sets none. */
+const DEFAULT_BUDGET_MS = 180_000;
 
 export function activeProvider(): Provider {
   return process.env.LLM_PROVIDER === "claude" ? "claude" : "gemini";
 }
 
 export function activeModel(): string {
-  return activeProvider() === "claude" ? CLAUDE_MODEL : GEMINI_MODELS[0];
+  return activeProvider() === "claude" ? CLAUDE_MODEL : geminiModels()[0];
 }
 
 export async function generateJson<T extends z.ZodType>(
@@ -107,7 +117,8 @@ async function viaGemini<T extends z.ZodType>(
   ];
 
   const started = Date.now();
-  const { res, model } = await withModelFallback((model) =>
+  const deadline = started + (req.budgetMs ?? DEFAULT_BUDGET_MS);
+  const { res, model } = await withModelFallback(deadline, (model, signal) =>
     gemini!.models.generateContent({
       model,
       contents: [{ role: "user", parts }],
@@ -118,6 +129,7 @@ async function viaGemini<T extends z.ZodType>(
         thinkingConfig: {
           thinkingLevel: GEMINI_THINKING[req.effort ?? "medium"],
         },
+        abortSignal: signal,
       },
     }),
   );
@@ -143,32 +155,42 @@ function isRetryable(err: unknown): boolean {
   // Timeouts and dropped connections
   return (
     err instanceof Error &&
-    /timeout|timed out|abort|ECONNRESET|fetch failed/i.test(err.message)
+    (err.name === "TimeoutError" ||
+      err.name === "AbortError" ||
+      /timeout|timed out|abort|ECONNRESET|fetch failed/i.test(err.message))
   );
 }
 
 /**
  * Try each model in GEMINI_MODELS once; on a retryable error move to the next.
- * If every model fails, wait and go round again (up to `rounds` times).
+ * If every model fails, wait and go round again, until the deadline.
  */
 async function withModelFallback<R>(
-  call: (model: string) => Promise<R>,
-  rounds = 3,
+  deadline: number,
+  call: (model: string, signal: AbortSignal) => Promise<R>,
 ): Promise<{ res: R; model: string }> {
-  let lastErr: unknown;
-  for (let round = 0; round < rounds; round++) {
-    for (const model of GEMINI_MODELS) {
+  let lastErr: unknown = new Error("AI call budget exhausted before any attempt");
+  for (let round = 0; ; round++) {
+    for (const model of geminiModels()) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1000) throw new Error(`AI call gave up after its time budget (last error: ${errText(lastErr)})`);
       try {
-        return { res: await call(model), model };
+        return { res: await call(model, AbortSignal.timeout(Math.min(remaining, GEMINI_TIMEOUT_MS))), model };
       } catch (err) {
         if (!isRetryable(err)) throw err;
         lastErr = err;
       }
     }
-    if (round < rounds - 1)
-      await new Promise((r) => setTimeout(r, 3000 * 2 ** round));
+    const wait = Math.min(3000 * 2 ** round, deadline - Date.now() - 1000);
+    if (wait <= 0) throw new Error(`AI call gave up after its time budget (last error: ${errText(lastErr)})`);
+    await new Promise((r) => setTimeout(r, wait));
   }
-  throw lastErr;
+}
+
+function errText(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  const m = msg.match(/"message":"([^"]+)"/);
+  return (m ? m[1] : msg).slice(0, 160);
 }
 
 // ---------- Claude ----------
