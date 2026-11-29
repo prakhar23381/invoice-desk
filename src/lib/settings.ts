@@ -31,3 +31,17 @@ export const DEFAULT_RULE_SETTINGS: RuleSettings = {
   duplicateWindowDays: 30,
   poSuggestMinScore: 0.8,
 };
+
+/**
+ * Demo-safety switch (PLAN §6). When on, an invoice whose file was read
+ * before reuses that saved extraction instead of calling the model again, and
+ * the run says so. Stored under the key "demo".
+ */
+export const DemoSettings = z.object({
+  useCachedExtraction: z.boolean(),
+});
+export type DemoSettings = z.infer<typeof DemoSettings>;
+
+export const DEFAULT_DEMO_SETTINGS: DemoSettings = {
+  useCachedExtraction: true,
+};

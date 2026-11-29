@@ -1,7 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-/** Single model for every Claude call in the pipeline. */
-export const CLAUDE_MODEL = "claude-opus-5-5";
+/**
+ * Model for every Claude call in the pipeline. Haiku 5.5 is the cheapest
+ * current model (PLAN §12, 29 Nov); override with CLAUDE_MODEL.
+ */
+export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
+
+/** Server-side refusal fallback exists for Opus / Sonnet / Fable, not Haiku 5.5. */
+export const supportsServerFallback = (model: string) => /opus|sonnet|fable/.test(model);
 
 /**
  * Server-side refusal fallback: if the model declines, the API re-runs the

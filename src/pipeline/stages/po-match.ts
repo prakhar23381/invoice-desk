@@ -17,7 +17,7 @@ import { DAY_MS, broken, fmtDate, parseIsoDate, pass, statusFor, type StageResul
 
 export interface PoMatchOutput {
   po: { id: string; poNumber: string; total: number; status: string } | null;
-  method: "exact" | "normalised" | "inferred" | null;
+  method: "exact" | "normalised" | "inferred" | "manual" | null;
   candidates: PoCandidate[];
   duplicateOf: { id: string; invoiceNumber: string | null } | null;
   lineChecks: {
@@ -39,6 +39,8 @@ interface Ctx {
   netSubtotal: number | null;
   ref: ReferenceData;
   settings: RuleSettings;
+  /** A PO chosen by a reviewer ("link a different PO"): skip finding, still validate. */
+  forcePoId?: string;
 }
 
 const COUNTS_AS_BILLED: PriorInvoice["status"][] = ["approved", "held", "overridden"];
@@ -96,7 +98,14 @@ export function poMatch(ctx: Ctx): StageResult<PoMatchOutput> {
       .slice(0, 3);
 
   let po: PoRec | null = null;
-  if (ex.poReference) {
+  const forced = ctx.forcePoId ? ref.purchaseOrders.find((p) => p.id === ctx.forcePoId) : undefined;
+  if (ctx.forcePoId && !forced) throw new Error(`PO ${ctx.forcePoId} not found`);
+  if (forced) {
+    if (forced.vendorId !== vendor.id) throw new Error(`${forced.poNumber} belongs to a different vendor, not ${vendor.name}`);
+    po = forced;
+    out.method = "manual";
+    rules.push(pass("PO_NOT_FOUND", `${po.poNumber} linked by a reviewer.`));
+  } else if (ex.poReference) {
     const found = findPoByReference(ex.poReference, ref.purchaseOrders);
     if (!found) {
       out.candidates = rankCandidates();

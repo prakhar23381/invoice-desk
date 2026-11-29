@@ -2,13 +2,13 @@
 
 Takes a vendor invoice PDF and produces a reasoned **approve / hold for review / reject** decision, with every step in between visible.
 
-> Work in progress. An LLM (Gemini or Claude) reads the invoice; deterministic rules make the decision; people review the exceptions.
+> Work in progress. An LLM (Claude Haiku 5.5 by default; Gemini optional) reads the invoice; deterministic rules make the decision; people review the exceptions.
 
 ## Local setup
 
 ```bash
 pnpm install
-cp .env.example .env.local   # fill in GEMINI_API_KEY (DATABASE_URL and BLOB token come from `vercel env pull`)
+cp .env.example .env.local   # fill in ANTHROPIC_API_KEY (or LLM_PROVIDER=claude-cli locally); DATABASE_URL and BLOB token come from `vercel env pull`
 pnpm smoke                   # checks the AI model, Postgres and Blob are reachable
 pnpm db:migrate              # creates the tables
 pnpm seed                    # loads the demo data
@@ -29,13 +29,30 @@ pnpm dev                     # http://localhost:3000
 | `pnpm db:migrate` | Apply migrations to the database |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` | Checks |
 
+## API
+
+| Route | What it does |
+|---|---|
+| `POST /api/runs` | Start a run: multipart `file=<pdf>` (max 4 MB), or JSON `{"sampleId":"HP-1"}`. Returns `202 {id}` at once; the pipeline runs after the response (`after()`), saving each step as it finishes. Optional `useCache` overrides the demo setting |
+| `GET /api/runs` | Runs, newest first. Filters: `status`, `decision`, `needsReview=1` (the review queue), `limit` |
+| `GET /api/runs/:id` | The run with its nine steps, rule results and reviews. The live view polls this |
+| `GET /api/runs/:id/file` | The invoice PDF (served from the private Blob store) |
+| `POST /api/runs/:id/review` | `{"action":"approve"\|"reject"\|"relink_po","note":"…","poId"?}`. A note is required. `relink_po` re-runs the PO checks against the chosen PO. The automatic decision is kept; this sets the final one |
+| `POST /api/runs/:id/retry` | Run a failed run again on the same file |
+| `GET`/`PUT /api/settings` | Rule thresholds and the demo switch (`demo.useCachedExtraction`) |
+| `GET /api/samples` | The bundled demo invoices |
+| `POST /api/demo/reset` | Back to the demo starting state (keeps saved extractions) |
+
+At most 3 runs are processed at once (free-tier model limits). A run stuck in `running` past the 300 s function limit, or `queued` for 2 minutes without starting, is marked failed and can be retried.
+
 ## Layout
 
 ```
 src/app/          Next.js pages and API routes
 src/db/           Drizzle schema and client
-src/lib/          Shared helpers (model calls: Gemini by default, Claude optional)
+src/lib/          Shared helpers (model calls: Claude by default, Gemini optional)
 src/pipeline/     The invoice pipeline, one module per stage
+src/server/       Run lifecycle (create, execute, review), settings, samples
 fixtures/         Test invoices, seed data, expected outcomes
 scripts/          Seed, eval and smoke scripts
 drizzle/          Generated SQL migrations

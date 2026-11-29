@@ -1,7 +1,12 @@
 /**
  * One small interface for every model call in the pipeline, so the provider
- * can be switched with an env var (LLM_PROVIDER=gemini | claude) without
- * touching pipeline code.
+ * can be switched with an env var without touching pipeline code:
+ *   LLM_PROVIDER=gemini      Gemini API (GEMINI_API_KEY)
+ *   LLM_PROVIDER=claude      Claude API (ANTHROPIC_API_KEY), model CLAUDE_MODEL
+ *   LLM_PROVIDER=claude-cli  LOCAL ONLY: the `claude` CLI on this machine, signed
+ *                            in with the developer's Claude subscription. For
+ *                            testing before an API key exists; refuses to run
+ *                            on Vercel.
  *
  * Every call returns JSON that is validated against a Zod schema before the
  * pipeline sees it.
@@ -9,9 +14,13 @@
 import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { CLAUDE_MODEL, FALLBACK_BETA, claude } from "./claude";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CLAUDE_MODEL, FALLBACK_BETA, claude, supportsServerFallback } from "./claude";
 
-export type Provider = "gemini" | "claude";
+export type Provider = "gemini" | "claude" | "claude-cli";
 export type Effort = "low" | "medium" | "high";
 
 export interface JsonRequest<T extends z.ZodType> {
@@ -63,17 +72,21 @@ const GEMINI_TIMEOUT_MS = 90_000;
 const DEFAULT_BUDGET_MS = 180_000;
 
 export function activeProvider(): Provider {
-  return process.env.LLM_PROVIDER === "claude" ? "claude" : "gemini";
+  const p = process.env.LLM_PROVIDER;
+  return p === "claude" || p === "claude-cli" ? p : "gemini";
 }
 
 export function activeModel(): string {
-  return activeProvider() === "claude" ? CLAUDE_MODEL : geminiModels()[0];
+  return activeProvider() === "gemini" ? geminiModels()[0] : CLAUDE_MODEL;
 }
 
 export async function generateJson<T extends z.ZodType>(
   req: JsonRequest<T>,
 ): Promise<JsonResult<z.infer<T>>> {
-  return activeProvider() === "claude" ? viaClaude(req) : viaGemini(req);
+  const provider = activeProvider();
+  if (provider === "claude") return viaClaude(req);
+  if (provider === "claude-cli") return viaClaudeCli(req);
+  return viaGemini(req);
 }
 
 // ---------- Gemini ----------
@@ -162,6 +175,22 @@ function isRetryable(err: unknown): boolean {
 }
 
 /**
+ * Models that answered "quota exceeded", and until when to leave them alone.
+ * Retrying those within seconds never works (per-minute limits reset after a
+ * minute, daily ones the next day), so skipping them lets a call fail fast
+ * instead of spending its whole budget on retries. Per server process.
+ */
+const quotaCooldown = new Map<string, number>();
+const QUOTA_COOLDOWN_MS = 60_000;
+const DAILY_QUOTA_COOLDOWN_MS = 60 * 60_000;
+
+function quotaCooldownMs(err: unknown): number | null {
+  if (!(err instanceof ApiError) || err.status !== 429) return null;
+  if (!/quota/i.test(err.message)) return null; // plain rate limiting: retry normally
+  return /PerDay/i.test(err.message) ? DAILY_QUOTA_COOLDOWN_MS : QUOTA_COOLDOWN_MS;
+}
+
+/**
  * Try each model in GEMINI_MODELS once; on a retryable error move to the next.
  * If every model fails, wait and go round again, until the deadline.
  */
@@ -171,7 +200,10 @@ async function withModelFallback<R>(
 ): Promise<{ res: R; model: string }> {
   let lastErr: unknown = new Error("AI call budget exhausted before any attempt");
   for (let round = 0; ; round++) {
-    for (const model of geminiModels()) {
+    const usable = geminiModels().filter((m) => (quotaCooldown.get(m) ?? 0) <= Date.now());
+    if (!usable.length)
+      throw new Error(`Every Gemini model is over its free-tier quota for now (last error: ${errText(lastErr)})`);
+    for (const model of usable) {
       const remaining = deadline - Date.now();
       if (remaining < 1000) throw new Error(`AI call gave up after its time budget (last error: ${errText(lastErr)})`);
       try {
@@ -179,8 +211,11 @@ async function withModelFallback<R>(
       } catch (err) {
         if (!isRetryable(err)) throw err;
         lastErr = err;
+        const cooldown = quotaCooldownMs(err);
+        if (cooldown) quotaCooldown.set(model, Date.now() + cooldown);
       }
     }
+    if (geminiModels().every((m) => (quotaCooldown.get(m) ?? 0) > Date.now())) continue; // throws above
     const wait = Math.min(3000 * 2 ** round, deadline - Date.now() - 1000);
     if (wait <= 0) throw new Error(`AI call gave up after its time budget (last error: ${errText(lastErr)})`);
     await new Promise((r) => setTimeout(r, wait));
@@ -205,8 +240,7 @@ async function viaClaude<T extends z.ZodType>(
   const res = await claude().beta.messages.parse({
     model: CLAUDE_MODEL,
     max_tokens: 16000,
-    betas: [FALLBACK_BETA],
-    fallbacks: "default",
+    ...(supportsServerFallback(CLAUDE_MODEL) ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
     system: req.system,
     output_config: {
       effort: req.effort ?? "medium",
@@ -249,4 +283,106 @@ async function viaClaude<T extends z.ZodType>(
     outputTokens: res.usage.output_tokens,
     durationMs: Date.now() - started,
   };
+}
+
+// ---------- Claude via the local CLI (development only) ----------
+
+/**
+ * Runs one call through `claude -p` (Claude Code's headless mode), signed in
+ * with the developer's own subscription. The PDF is written to a temp folder
+ * and the model reads it with the Read tool; the answer comes back as
+ * structured output validated against the schema.
+ *
+ * Local testing only: it needs the CLI installed and signed in, it uses the
+ * developer's personal plan, and it is slower than the API (a few seconds of
+ * CLI start-up per call). Production uses LLM_PROVIDER=claude with an API key.
+ */
+async function viaClaudeCli<T extends z.ZodType>(req: JsonRequest<T>): Promise<JsonResult<z.infer<T>>> {
+  if (process.env.VERCEL)
+    throw new Error("LLM_PROVIDER=claude-cli is for local testing only; use LLM_PROVIDER=claude with ANTHROPIC_API_KEY when deployed");
+
+  const started = Date.now();
+  const dir = await mkdtemp(join(tmpdir(), "invoice-desk-"));
+  try {
+    let prompt = req.prompt;
+    if (req.pdf) {
+      await writeFile(join(dir, "invoice.pdf"), req.pdf);
+      prompt = `The document is the file ./invoice.pdf in the current folder. Read it with the Read tool (all pages), then answer.\n\n${req.prompt}`;
+    }
+    const args = [
+      "-p",
+      prompt,
+      "--model",
+      CLAUDE_MODEL,
+      "--effort",
+      req.effort ?? "medium",
+      "--system-prompt",
+      req.system,
+      "--output-format",
+      "json",
+      "--json-schema",
+      cliSchema(req.schema),
+      "--tools",
+      req.pdf ? "Read" : "",
+      ...(req.pdf ? ["--allowedTools", "Read"] : []),
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--no-session-persistence",
+    ];
+    const out = await runCli(args, dir, req.budgetMs ?? DEFAULT_BUDGET_MS);
+    const res = JSON.parse(out) as {
+      is_error?: boolean;
+      subtype?: string;
+      result?: string;
+      structured_output?: unknown;
+      usage?: { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; output_tokens?: number };
+    };
+    if (res.is_error || res.subtype !== "success")
+      throw new Error(`claude CLI call failed (${res.subtype ?? "error"}): ${String(res.result ?? "").slice(0, 200)}`);
+    const u = res.usage ?? {};
+    return {
+      data: req.schema.parse(res.structured_output ?? JSON.parse(res.result ?? "null")),
+      provider: "claude-cli",
+      model: CLAUDE_MODEL,
+      inputTokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
+      outputTokens: u.output_tokens,
+      durationMs: Date.now() - started,
+    };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** JSON Schema for --json-schema; the CLI's validator rejects Zod's draft-2020-12 "$schema" header. */
+function cliSchema(schema: z.ZodType): string {
+  const { $schema: _drop, ...rest } = z.toJSONSchema(schema) as Record<string, unknown>;
+  void _drop;
+  return JSON.stringify(rest);
+}
+
+function runCli(args: string[], cwd: string, timeoutMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // Without ANTHROPIC_API_KEY the CLI uses its own sign-in (the subscription).
+    const env = { ...process.env };
+    delete env.ANTHROPIC_API_KEY;
+    const child = spawn(process.env.CLAUDE_CLI_PATH || "claude", args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      reject(new Error(`claude CLI call gave up after ${Math.round(timeoutMs / 1000)} s`));
+    }, timeoutMs);
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(new Error(`Could not start the claude CLI (${err.message}). Install Claude Code or set CLAUDE_CLI_PATH.`));
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (stdout.trim()) resolve(stdout);
+      else reject(new Error(`claude CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
+    });
+  });
 }

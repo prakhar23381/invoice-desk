@@ -1,0 +1,1 @@
+ALTER TABLE "runs" DROP COLUMN "vendor_email_draft";

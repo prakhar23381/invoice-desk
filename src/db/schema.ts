@@ -88,17 +88,42 @@ export const goodsReceipts = pgTable("goods_receipts", {
 export const runs = pgTable("runs", {
   id: uuid("id").primaryKey().defaultRandom(),
   source: text("source").notNull().default("upload"), // upload | sample
+  /** Scenario id when source = sample (HP-1, EC-3, ...). */
+  sampleId: text("sample_id"),
   fileName: text("file_name").notNull(),
   fileUrl: text("file_url"),
-  fileHash: text("file_hash").notNull(),
+  fileHash: text("file_hash"),
+  fileSize: integer("file_size"),
   status: runStatusEnum("status").notNull().default("queued"),
+  /** Whether a saved extraction may be reused for this run (demo safety). */
+  allowCachedExtraction: boolean("allow_cached_extraction").notNull().default(true),
+  usedCachedExtraction: boolean("used_cached_extraction").notNull().default(false),
+  /** The automatic decision. Never changed by a review; see finalDecision. */
   decision: decisionEnum("decision"),
   decisionReasons: text("decision_reasons").array().notNull().default([]),
+  /** Decision after human review (null until reviewed). */
+  finalDecision: decisionEnum("final_decision"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  route: text("route"), // ready_to_pay | review_queue | vendor_email
+  vendorId: uuid("vendor_id").references(() => vendors.id),
+  vendorName: text("vendor_name"),
+  poId: uuid("po_id").references(() => purchaseOrders.id),
+  poNumber: text("po_number"),
+  poMatchMethod: text("po_match_method"), // exact | normalised | inferred
+  poCandidates: jsonb("po_candidates").notNull().default([]),
+  invoiceNumber: text("invoice_number"),
+  invoiceDate: text("invoice_date"),
+  invoiceTotal: money("invoice_total"),
+  currency: text("currency"),
   summary: text("summary"),
-  vendorEmailDraft: text("vendor_email_draft"),
+  reviewerQuestion: text("reviewer_question"),
+  vendorEmail: jsonb("vendor_email"), // { subject, body } | null
   error: text("error"),
-  usedCachedExtraction: boolean("used_cached_extraction").notNull().default(false),
+  model: text("model"),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
   costUsd: numeric("cost_usd", { precision: 10, scale: 5 }),
+  durationMs: integer("duration_ms"),
   startedAt: timestamp("started_at", { withTimezone: true }),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -110,9 +135,16 @@ export const runSteps = pgTable("run_steps", {
   stage: stageEnum("stage").notNull(),
   position: integer("position").notNull(),
   status: stepStatusEnum("status").notNull().default("pending"),
+  /** One line for the live view, e.g. "Read 3 line items with gemini-3.6-flash". */
+  headline: text("headline"),
   inputJson: jsonb("input_json"),
   outputJson: jsonb("output_json"),
   warnings: text("warnings").array().notNull().default([]),
+  /** Rule outcomes this stage produced (also flattened into rule_results). */
+  rules: jsonb("rules").notNull().default([]),
+  /** Model usage for AI stages: { provider, model, inputTokens, outputTokens, cached }. */
+  ai: jsonb("ai"),
+  durationMs: integer("duration_ms"),
   startedAt: timestamp("started_at", { withTimezone: true }),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
 });
@@ -141,8 +173,10 @@ export const invoices = pgTable("invoices", {
 export const ruleResults = pgTable("rule_results", {
   id: uuid("id").primaryKey().defaultRandom(),
   runId: uuid("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
+  stage: stageEnum("stage"),
   code: text("code").notNull(),
   result: ruleResultEnum("result").notNull(),
+  action: text("action").notNull().default("none"), // none | note | hold | reject
   message: text("message").notNull(),
   evidenceJson: jsonb("evidence_json"),
 });
@@ -152,8 +186,13 @@ export const reviewActions = pgTable("review_actions", {
   runId: uuid("run_id").notNull().references(() => runs.id, { onDelete: "cascade" }),
   reviewer: text("reviewer").notNull().default("AP reviewer"),
   action: text("action").notNull(), // approve | reject | relink_po
+  /** Decision before and after this review, so the automatic one stays on record. */
+  fromDecision: decisionEnum("from_decision"),
+  toDecision: decisionEnum("to_decision").notNull(),
   poId: uuid("po_id").references(() => purchaseOrders.id),
   note: text("note").notNull(),
+  /** For relink_po: the checks re-run against the chosen PO. */
+  details: jsonb("details"),
   createdAt: createdAt(),
 });
 

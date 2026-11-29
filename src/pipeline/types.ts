@@ -201,7 +201,7 @@ export interface RunResult {
   extraction: Extraction | null;
   vendorId: string | null;
   vendorName: string | null;
-  matchedPo: { id: string; poNumber: string; method: "exact" | "normalised" | "inferred" } | null;
+  matchedPo: { id: string; poNumber: string; method: "exact" | "normalised" | "inferred" | "manual" } | null;
   poCandidates: PoCandidate[];
   summary: string;
   reviewerQuestion: string | null;

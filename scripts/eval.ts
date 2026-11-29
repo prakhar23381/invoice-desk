@@ -20,7 +20,7 @@ config({ path: ".env.local" });
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { SCENARIOS } from "../fixtures/invoices/scenarios";
-import { activeProvider, geminiModels } from "../src/lib/llm";
+import { activeModel, activeProvider, geminiModels } from "../src/lib/llm";
 import type { Extraction } from "../src/pipeline/extraction";
 import { poRefKey, similarity } from "../src/pipeline/match";
 import { dbExtractionCache, loadReferenceData, loadSettings } from "../src/pipeline/reference";
@@ -194,8 +194,8 @@ async function main() {
     if (model) process.env.GEMINI_MODELS = model;
     const label = opts.cached
       ? "Cached model extractions (saved from earlier live Gemini runs; no new AI calls)"
-      : activeProvider() === "claude"
-        ? "Claude"
+      : activeProvider() !== "gemini"
+        ? `Claude ${activeModel()} (${activeProvider() === "claude-cli" ? "via local Claude Code CLI" : "API"})`
         : model ?? `Default model order (${geminiModels().join(" → ")})`;
     console.log(`\n=== ${label} ===`);
     const results = await evalOnce(ids, opts);

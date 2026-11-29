@@ -141,3 +141,36 @@ describe("rules beyond the scenarios", () => {
     expect(check(ex, ref).decision.reasons).toContain("DATE_INVALID");
   });
 });
+
+describe("reviewer links a PO (relink_po re-check)", () => {
+  const ref = fixtureReferenceData();
+  const ec3 = () => toExtraction(JSON.parse(readFileSync("fixtures/expected/EC-3.json", "utf8")).groundTruth);
+  const relink = (ex: Extraction, poNumber: string) => {
+    const vendor = vendorMatch(ex, ref).output.vendor!;
+    const sc = selfCheck(ex, DEFAULT_RULE_SETTINGS, NOW);
+    return poMatch({
+      ex,
+      vendor,
+      invoiceNumberNorm: sc.output.invoiceNumberNorm,
+      netSubtotal: sc.output.netSubtotal,
+      ref,
+      settings: DEFAULT_RULE_SETTINGS,
+      forcePoId: ref.purchaseOrders.find((p) => p.poNumber === poNumber)!.id,
+    });
+  };
+
+  it("confirming the suggested PO clears the hold", () => {
+    const pm = relink(ec3(), "PO-2026-0389");
+    expect(pm.output.method).toBe("manual");
+    expect(decide(pm.rules ?? []).output.decision).toBe("approve");
+  });
+
+  it("linking a PO that doesn't fit is still checked", () => {
+    const pm = relink(ec3(), "PO-2026-0421");
+    expect(decide(pm.rules ?? []).output.decision).not.toBe("approve");
+  });
+
+  it("refuses another vendor's PO", () => {
+    expect(() => relink(ec3(), "PO-2026-0412")).toThrow(/different vendor/);
+  });
+});

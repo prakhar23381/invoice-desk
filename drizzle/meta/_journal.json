@@ -15,6 +15,27 @@
       "when": 1795881961240,
       "tag": "0001_omniscient_sleepwalker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795946934937,
+      "tag": "0002_tricky_blackheart",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795946936520,
+      "tag": "0003_violet_earthquake",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795947002179,
+      "tag": "0004_gigantic_albert_cleary",
+      "breakpoints": true
     }
   ]
 }
