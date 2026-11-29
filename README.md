@@ -25,6 +25,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm run:invoice <file.pdf>` | Run the pipeline on one PDF and print every stage (`--fresh` skips the extraction cache, `--no-explain` skips the second AI call, `--json` dumps the result) |
 | `pnpm eval [ID…]` | Run every scenario and score decisions and extracted fields; writes [eval/RESULTS.md](eval/RESULTS.md) (`--cached` tests the rules only, `--models a,b` compares models, `--explain` includes the AI explanation) |
 | `pnpm fixtures [ID…]` | Rebuild the demo invoice PDFs and expected outcomes (then run `pnpm seed`) |
+| `pnpm shot [/path…]` | Screenshot app pages at 1440 px into `screenshots/` (Playwright; dev server running) |
 | `pnpm db:generate` | Generate a SQL migration from `src/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations to the database |
 | `pnpm typecheck` / `pnpm lint` / `pnpm test` | Checks |
@@ -48,11 +49,12 @@ At most 3 runs are processed at once (free-tier model limits). A run stuck in `r
 ## Layout
 
 ```
-src/app/          Next.js pages and API routes
+src/app/          Next.js pages (dashboard, new run, run view, review queue, reference data, settings) and API routes
 src/db/           Drizzle schema and client
 src/lib/          Shared helpers (model calls: Claude by default, Gemini optional)
 src/pipeline/     The invoice pipeline, one module per stage
-src/server/       Run lifecycle (create, execute, review), settings, samples
+src/server/       Run lifecycle (create, execute, review), settings, samples, dashboard stats
+src/ui/           Shared UI: Carbon app shell, review panel, status visuals, motion tokens
 fixtures/         Test invoices, seed data, expected outcomes
 scripts/          Seed, eval and smoke scripts
 drizzle/          Generated SQL migrations
@@ -61,6 +63,10 @@ drizzle/          Generated SQL migrations
 ## Demo data
 
 A fictional buyer, **Kestrel Foods Pvt Ltd** (Bengaluru), with 8 vendors, 12 purchase orders, goods receipts and 4 earlier invoices — all in [fixtures/seed/data.ts](fixtures/seed/data.ts). GSTINs are format- and checksum-valid but invented.
+
+The seed also adds 21 **imported history** runs over the last two weeks ([fixtures/seed/history.ts](fixtures/seed/history.ts)) so the dashboard chart has a trend. They are labelled "Imported" everywhere, have no PDF or step record, are not part of the duplicate/billing checks, and are left out of the dashboard's headline figures.
+
+The UI follows IBM's Carbon Design System (`@carbon/react`, g10 theme, IBM Plex); see PLAN §8.5 for the agreed spec.
 
 | ID | Invoice | What it tests | Expected |
 |---|---|---|---|

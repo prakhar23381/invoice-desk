@@ -333,6 +333,9 @@ export async function listRuns(q: ListRunsQuery = {}) {
       invoiceTotal: r.invoiceTotal,
       poNumber: r.poNumber,
       reviewerQuestion: r.reviewerQuestion,
+      poCandidates: r.poCandidates,
+      summary: r.summary,
+      finalDecisionAt: r.reviewedAt,
       usedCachedExtraction: r.usedCachedExtraction,
       durationMs: r.durationMs,
       error: r.error,
@@ -368,13 +371,15 @@ export interface ReviewInput {
  */
 export async function reviewRun(runId: string, input: ReviewInput) {
   const d = db();
-  const [run] = await d.select().from(schema.runs).where(eq(schema.runs.id, runId));
+  if (input.note.trim().length < 3) throw new HttpError(400, "A note is required: say why.");
+  const [[run], [invoice]] = await Promise.all([
+    d.select().from(schema.runs).where(eq(schema.runs.id, runId)),
+    d.select().from(schema.invoices).where(eq(schema.invoices.runId, runId)),
+  ]);
   if (!run) throw new HttpError(404, "Run not found.");
   if (run.status !== "done" || !run.decision) throw new HttpError(409, "Only finished runs can be reviewed.");
-  if (input.note.trim().length < 3) throw new HttpError(400, "A note is required: say why.");
 
   const fromDecision = run.finalDecision ?? run.decision;
-  const [invoice] = await d.select().from(schema.invoices).where(eq(schema.invoices.runId, runId));
   let toDecision: Decision;
   let details: Record<string, unknown> | null = null;
   const runUpdate: Partial<typeof schema.runs.$inferInsert> = {};
@@ -390,27 +395,27 @@ export async function reviewRun(runId: string, input: ReviewInput) {
     toDecision = input.action;
   }
 
-  await d.insert(schema.reviewActions).values({
-    runId,
-    reviewer: input.reviewer?.trim() || "AP reviewer",
-    action: input.action,
-    fromDecision,
-    toDecision,
-    poId: input.poId ?? null,
-    note: input.note.trim(),
-    details,
-  });
-  await d
-    .update(schema.runs)
-    .set({ ...runUpdate, finalDecision: toDecision, reviewedAt: new Date() })
-    .where(eq(schema.runs.id, runId));
-  if (invoice) {
-    const status = toDecision === "reject" ? "rejected" : toDecision === "hold" ? "held" : run.decision === "approve" ? "approved" : "overridden";
-    await d
-      .update(schema.invoices)
-      .set({ status, ...(input.action === "relink_po" ? { poId: input.poId } : {}) })
-      .where(eq(schema.invoices.id, invoice.id));
-  }
+  const status = toDecision === "reject" ? "rejected" : toDecision === "hold" ? "held" : run.decision === "approve" ? "approved" : "overridden";
+  // Independent writes, sent together (each is a round trip to the database).
+  await Promise.all([
+    d.insert(schema.reviewActions).values({
+      runId,
+      reviewer: input.reviewer?.trim() || "AP reviewer",
+      action: input.action,
+      fromDecision,
+      toDecision,
+      poId: input.poId ?? null,
+      note: input.note.trim(),
+      details,
+    }),
+    d.update(schema.runs).set({ ...runUpdate, finalDecision: toDecision, reviewedAt: new Date() }).where(eq(schema.runs.id, runId)),
+    invoice
+      ? d
+          .update(schema.invoices)
+          .set({ status, ...(input.action === "relink_po" ? { poId: input.poId } : {}) })
+          .where(eq(schema.invoices.id, invoice.id))
+      : Promise.resolve(),
+  ]);
   return getRun(runId);
 }
 

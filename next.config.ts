@@ -7,13 +7,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  sassOptions: {
+    // Carbon's Sass uses APIs that newer Sass warns about; the warnings come from the package, not our code.
+    quietDeps: true,
+    silenceDeprecations: ["import", "global-builtin", "legacy-js-api"],
   },
 };
 

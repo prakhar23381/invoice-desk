@@ -16,22 +16,30 @@
     "fixtures": "tsx scripts/build-fixtures.ts",
     "seed": "tsx scripts/seed.ts",
     "run:invoice": "tsx scripts/run-invoice.ts",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "shot": "tsx scripts/screenshot.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@carbon/charts-react": "^1.27.27",
+    "@carbon/icons-react": "^11.92.0",
+    "@carbon/react": "^1.121.0",
     "@google/genai": "^3.6.1",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
     "drizzle-orm": "^0.45.4",
+    "motion": "^14.14.0",
     "next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-pdf": "^11.1.0",
     "unpdf": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@ibm/plex-mono": "^2.5.0",
+    "@ibm/plex-sans": "^2.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -41,8 +49,8 @@
     "eslint-config-next": "16.4.6",
     "pdf-lib": "^1.17.1",
     "playwright": "^1.65.1",
+    "sass": "^1.108.2",
     "sharp": "^0.35.5",
-    "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"

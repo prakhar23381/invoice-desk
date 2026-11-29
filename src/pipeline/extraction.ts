@@ -24,6 +24,8 @@ export const ExtractedLine = z.object({
 });
 export type ExtractedLine = z.infer<typeof ExtractedLine>;
 
+const SourceText = z.string().nullable();
+
 export const Extraction = z.object({
   isInvoice: z.boolean().describe("false for quotes, statements, purchase orders, receipts or anything that is not a bill to pay"),
   documentType: z.string().describe("e.g. 'tax invoice', 'bill of supply', 'quotation'"),
@@ -64,6 +66,22 @@ export const Extraction = z.object({
     totals: Confidence,
     bankDetails: Confidence.describe("high if clearly absent"),
   }),
+  /**
+   * Where key fields were read from: the printed text, copied as it appears
+   * (one short line, e.g. "Invoice No: ACM/2026/0587"). Shown next to each
+   * field in the run view so a reviewer can check the reading. Extractions
+   * saved before 29 Nov have no sources.
+   */
+  sources: z
+    .object({
+      vendorName: SourceText,
+      invoiceNumber: SourceText,
+      invoiceDate: SourceText,
+      poReference: SourceText,
+      total: SourceText,
+      bankAccount: SourceText,
+    })
+    .describe("The printed text each field was read from, copied exactly, one short line each (label and value). null if not printed"),
   readingNotes: z
     .array(z.string())
     .describe("Short notes on anything hard to read, handwritten, overwritten or ambiguous. Empty if none."),
@@ -80,6 +98,8 @@ Transcribe; never correct.
 - Dates as YYYY-MM-DD. Indian invoices write dates day first: 05/11/2026 is 5 November 2026.
 - Use null for anything not printed. Do not infer a PO number, due date or bank details that are not on the page.
 - pricesIncludeTax is true only when the invoice says rates or prices are inclusive of GST/tax.
+
+Sources: for each key field, copy the printed line it came from, label included (e.g. "Invoice No.: ACM/2026/0587", "Grand Total ₹1,59,300.00"). Keep it short; null when the field is not printed.
 
 Confidence: "high" when the value is printed clearly. "medium" when readable but you have some doubt. "low" only when you had to guess (smudged, cut off, illegible handwriting). A scan or handwriting that you can still read clearly is "high" or "medium", not "low".`;
 

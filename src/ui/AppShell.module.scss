@@ -1,0 +1,101 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+// ---------- header panels ----------
+.actions {
+  display: flex;
+}
+.panel {
+  width: 20rem;
+}
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+  padding: $spacing-06 $spacing-05;
+}
+.panelTitle {
+  @include type-style('heading-compact-02');
+  color: $text-primary;
+}
+.panelLabel {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+.panelMuted {
+  @include type-style('body-compact-01');
+  color: $text-secondary;
+}
+.panelText {
+  @include type-style('body-01');
+  color: $text-secondary;
+}
+.panelTag {
+  align-self: flex-start;
+  margin: $spacing-02 0;
+}
+.panelSteps {
+  @include type-style('body-01');
+  color: $text-secondary;
+  padding-left: $spacing-05;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-04;
+  margin-bottom: $spacing-03;
+
+  strong {
+    color: $text-primary;
+    font-weight: 600;
+  }
+}
+.panelSection {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-01;
+  padding-top: $spacing-05;
+  border-top: 1px solid $border-subtle-01;
+  @include type-style('body-compact-01');
+  color: $text-primary;
+}
+.panelLinks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: $spacing-03;
+  padding-top: $spacing-04;
+  border-top: 1px solid $border-subtle-01;
+}
+
+.sideNav {
+  background: $layer-01;
+  border-right: 1px solid $border-subtle-01;
+}
+
+.navLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.badge {
+  @include type-style('label-01');
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: $spacing-06;
+  height: $spacing-06;
+  padding-inline: $spacing-02;
+  overflow: hidden;
+  border-radius: $spacing-05;
+  background: $support-warning;
+  color: $text-primary;
+  font-weight: 600;
+}
+
+.content {
+  min-height: 100vh;
+  padding: calc(3rem + #{$spacing-07}) $spacing-07 $spacing-09 calc(16rem + #{$spacing-07});
+  background: $background;
+}

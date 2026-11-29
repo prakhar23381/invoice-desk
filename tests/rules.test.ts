@@ -56,6 +56,7 @@ export function toExtraction(gt: GroundTruth): Extraction {
     bankIfsc: gt.bankIfsc,
     bankName: null,
     confidence: { vendor: "high", invoiceNumber: "high", invoiceDate: "high", poReference: "high", lines: "high", totals: "high", bankDetails: "high" },
+    sources: { vendorName: null, invoiceNumber: null, invoiceDate: null, poReference: null, total: null, bankAccount: null },
     readingNotes: [],
   };
 }

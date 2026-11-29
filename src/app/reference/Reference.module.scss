@@ -1,0 +1,92 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.skeleton {
+  width: 100%;
+  height: 24rem;
+}
+.panel {
+  padding: 0;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+  border-top: none;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  @include type-style('body-compact-01');
+
+  th {
+    @include type-style('heading-compact-01');
+    text-align: left;
+    padding: $spacing-04 $spacing-05;
+    background: $layer-accent-01;
+  }
+  > tbody > tr > td {
+    padding: $spacing-04 $spacing-05;
+    border-bottom: 1px solid $border-subtle-01;
+    vertical-align: middle;
+  }
+}
+.r {
+  text-align: right !important;
+}
+.sub {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+.bank {
+  @include type-style('label-01');
+}
+.clickable {
+  cursor: pointer;
+  &:hover td {
+    background: $layer-hover-01;
+  }
+}
+.chevCell {
+  width: 2rem;
+  padding-right: 0 !important;
+}
+.billedCol {
+  width: 22%;
+}
+.billed {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+  @include type-style('label-01');
+}
+.billedBar {
+  height: $spacing-02;
+  background: $layer-accent-01;
+
+  span {
+    display: block;
+    height: 100%;
+  }
+}
+.detailRow > td {
+  padding: 0 $spacing-05 0 calc(2rem + #{$spacing-05}) !important;
+  background: $layer-02;
+}
+.inner {
+  width: 100%;
+  margin: $spacing-04 0;
+  border-collapse: collapse;
+  @include type-style('body-compact-01');
+
+  th {
+    @include type-style('label-01');
+    color: $text-secondary;
+    text-align: left;
+    padding: $spacing-03;
+    background: transparent;
+    border-bottom: 1px solid $border-subtle-02;
+  }
+  td {
+    padding: $spacing-03;
+    border-bottom: 1px solid $border-subtle-02;
+  }
+}

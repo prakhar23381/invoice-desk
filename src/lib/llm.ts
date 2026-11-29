@@ -366,7 +366,8 @@ function runCli(args: string[], cwd: string, timeoutMs: number): Promise<string>
     // Without ANTHROPIC_API_KEY the CLI uses its own sign-in (the subscription).
     const env = { ...process.env };
     delete env.ANTHROPIC_API_KEY;
-    const child = spawn(process.env.CLAUDE_CLI_PATH || "claude", args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    // Local-only provider: keep the bundler from tracing the whole project for this call.
+    const child = spawn(/*turbopackIgnore: true*/ process.env.CLAUDE_CLI_PATH || "claude", args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d));

@@ -13,6 +13,7 @@ import {
   VENDORS,
   vendorGstin,
 } from "../../fixtures/seed/data";
+import { HISTORY_RUNS } from "../../fixtures/seed/history";
 import { normaliseInvoiceNumber } from "../lib/invoice-number";
 import { DEFAULT_RULE_SETTINGS } from "../lib/settings";
 import { db, schema } from "./index";
@@ -26,6 +27,7 @@ export interface SeedSummary {
   poLines: number;
   goodsReceipts: number;
   invoices: number;
+  importedRuns: number;
 }
 
 export async function seedDemoData(): Promise<SeedSummary> {
@@ -129,11 +131,51 @@ export async function seedDemoData(): Promise<SeedSummary> {
   // Settings
   await d.insert(schema.settings).values({ key: "rules", value: DEFAULT_RULE_SETTINGS });
 
+  // Imported history for the dashboard chart (see fixtures/seed/history.ts).
+  // Dated relative to now, so the chart always shows the last two weeks.
+  const vendorName = new Map(VENDORS.map((v) => [v.key, v.name]));
+  const istMidnight = (daysAgo: number) => {
+    const ist = new Date(Date.now() + 5.5 * 3600_000);
+    ist.setUTCHours(0, 0, 0, 0);
+    return new Date(ist.getTime() - 5.5 * 3600_000 - daysAgo * 86_400_000);
+  };
+  await d.insert(schema.runs).values(
+    HISTORY_RUNS.map((h) => {
+      const finished = new Date(istMidnight(h.daysAgo).getTime() + h.hour * 3600_000 + (h.durationMs % 3000) * 600);
+      const started = new Date(finished.getTime() - h.durationMs);
+      const route = h.decision === "approve" ? "ready_to_pay" : h.decision === "hold" ? "review_queue" : "vendor_email";
+      return {
+        source: "history",
+        fileName: h.fileName,
+        status: "done" as const,
+        allowCachedExtraction: false,
+        decision: h.decision,
+        decisionReasons: h.reasons,
+        finalDecision: h.finalDecision ?? null,
+        reviewedAt: h.finalDecision ? new Date(finished.getTime() + 2 * 3600_000) : null,
+        route,
+        vendorId: vendorId.get(h.vendor)!,
+        vendorName: vendorName.get(h.vendor)!,
+        poId: poId.get(h.poNumber)!,
+        poNumber: h.poNumber,
+        invoiceNumber: h.invoiceNumber,
+        invoiceTotal: money(h.total),
+        currency: "INR",
+        summary: "Imported from the accounts-payable history before Invoice Desk; no step-by-step record exists for it.",
+        durationMs: h.durationMs,
+        startedAt: started,
+        finishedAt: finished,
+        createdAt: started,
+      };
+    }),
+  );
+
   return {
     vendors: VENDORS.length,
     purchaseOrders: PURCHASE_ORDERS.length,
     poLines: lineRows.length,
     goodsReceipts: GOODS_RECEIPTS.length,
     invoices: INVOICE_HISTORY.length,
+    importedRuns: HISTORY_RUNS.length,
   };
 }

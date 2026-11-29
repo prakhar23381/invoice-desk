@@ -1,0 +1,99 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+}
+
+.question {
+  padding: $spacing-04 $spacing-05;
+  background: color-mix(in srgb, #{$support-warning} 14%, #{$layer-01});
+  border-left: 3px solid $support-warning;
+
+  p {
+    @include type-style('body-02');
+    margin-top: $spacing-02;
+  }
+}
+
+.questionLabel,
+.subLabel {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: $spacing-04;
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+  padding: $spacing-04;
+  background: $layer-02;
+  border: 1px solid $border-subtle-02;
+}
+
+.candidateBest {
+  border-color: $support-success;
+  box-shadow: inset 0 3px 0 $support-success;
+}
+
+.candidateHead {
+  @include type-style('heading-compact-01');
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bestLabel {
+  @include type-style('label-01');
+  color: $support-success;
+  font-weight: 600;
+}
+
+.score {
+  @include type-style('label-01');
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
+.scoreBar {
+  flex: 1;
+  height: $spacing-02;
+  background: $layer-accent-01;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+  }
+}
+
+.candidateReasons {
+  @include type-style('label-01');
+  color: $text-secondary;
+  padding-left: $spacing-05;
+  list-style: disc;
+  flex: 1;
+}
+
+.linkBtn {
+  align-self: flex-start;
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-03;
+}
+
+.compact .question p {
+  @include type-style('body-01');
+}

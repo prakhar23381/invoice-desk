@@ -45,3 +45,4 @@ next-env.d.ts
 
 # invoice preview images (rebuild with pnpm fixtures)
 /fixtures/invoices/preview/
+/screenshots

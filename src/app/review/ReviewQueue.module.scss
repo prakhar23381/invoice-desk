@@ -1,0 +1,79 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.list {
+  list-style: none;
+  padding: 0;
+}
+.item {
+  margin-bottom: $spacing-05;
+  overflow: hidden;
+}
+.skeleton {
+  width: 100%;
+  height: 14rem;
+  margin-bottom: $spacing-05;
+}
+.card {
+  padding: $spacing-05 $spacing-06 $spacing-06;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+  border-left: 3px solid $support-warning;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: $spacing-05;
+  margin-bottom: $spacing-05;
+}
+.vendor {
+  @include type-style('heading-03');
+}
+.meta {
+  @include type-style('body-compact-01');
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-05;
+  margin-top: $spacing-02;
+  color: $text-secondary;
+}
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: $spacing-03;
+}
+.reason {
+  @include type-style('label-01');
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-02;
+  padding: $spacing-02 $spacing-03;
+  background: color-mix(in srgb, #{$support-warning} 16%, #{$layer-01});
+  border: 1px solid $border-subtle-02;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-03;
+  padding: $spacing-10 $spacing-05;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+  text-align: center;
+
+  svg {
+    fill: $support-success;
+  }
+  h2 {
+    @include type-style('heading-03');
+  }
+  p {
+    @include type-style('body-01');
+    color: $text-secondary;
+    margin-bottom: $spacing-03;
+  }
+}

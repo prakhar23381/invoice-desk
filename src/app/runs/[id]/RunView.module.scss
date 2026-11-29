@@ -1,0 +1,562 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+// ---------- header ----------
+.fileTitle {
+  @include type-style('heading-04');
+  font-family: 'IBM Plex Mono', monospace;
+  display: inline-block;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-03 $spacing-07;
+  padding: $spacing-04 $spacing-05;
+  margin-top: -$spacing-04;
+  margin-bottom: $spacing-06;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+}
+.metaLabel {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+.metaValue {
+  @include type-style('body-compact-01');
+}
+
+.statusDecision {
+  @include type-style('heading-compact-02');
+  margin-right: $spacing-03;
+}
+
+.liveTag {
+  gap: $spacing-02;
+}
+.liveDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: $spacing-02;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+// ---------- layout ----------
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: $spacing-06;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pdf {
+  position: sticky;
+  top: calc(3rem + #{$spacing-05});
+  height: calc(100vh - 3rem - #{$spacing-09});
+  background: $layer-accent-01;
+  border: 1px solid $border-subtle-01;
+  overflow: hidden;
+}
+.pdfScroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: $spacing-05;
+
+  :global(.textLayer) span {
+    border-radius: 2px;
+    transition:
+      background-color var(--motion-moderate-01) var(--ease-productive),
+      box-shadow var(--motion-moderate-01) var(--ease-productive);
+  }
+  :global(.textLayer) span:global(.hl) {
+    background-color: color-mix(in srgb, #{$support-warning} 50%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, #{$support-warning} 50%, transparent);
+  }
+}
+.pdfPage {
+  margin-bottom: $spacing-05;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  background: white;
+
+  canvas {
+    display: block;
+  }
+}
+.pdfLoading {
+  padding: $spacing-05;
+}
+.pdfError {
+  @include type-style('body-01');
+  padding: $spacing-05;
+  color: $text-error;
+}
+.pdfPlaceholder {
+  height: 100%;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+  min-width: 0;
+}
+
+.notice {
+  max-width: none;
+}
+
+// ---------- decision ----------
+.decision {
+  padding: $spacing-05;
+  background: $layer-01;
+  border: 2px solid $border-subtle-01;
+}
+.decisionHead {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: $spacing-04;
+}
+.decisionLabel {
+  @include type-style('heading-compact-01');
+}
+.decisionCount {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+.decisionWaiting {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin-bottom: $spacing-04;
+}
+.verdict {
+  display: flex;
+  gap: $spacing-05;
+  align-items: flex-start;
+  margin-bottom: $spacing-05;
+}
+.verdictTitle {
+  @include type-style('heading-04');
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-04;
+}
+.route {
+  @include type-style('body-compact-01');
+  color: $text-secondary;
+}
+.verdictReason {
+  @include type-style('body-01');
+  margin-top: $spacing-03;
+  max-width: 44rem;
+}
+.override {
+  @include type-style('label-01');
+  margin-top: $spacing-03;
+  color: $text-secondary;
+}
+.ruleTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02;
+  list-style: none;
+  padding: 0;
+}
+.ruleTag {
+  @include type-style('label-01');
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-02;
+  padding: $spacing-02 $spacing-03;
+  border: 1px solid $border-subtle-02;
+}
+
+// ---------- timeline ----------
+.timeline {
+  list-style: none;
+  padding: $spacing-03 $spacing-05;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+}
+.timelineSkeleton {
+  padding: $spacing-05;
+  background: $layer-01;
+}
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+}
+.stepRail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: $spacing-04;
+}
+.railLine {
+  flex: 1;
+  width: 2px;
+  margin-top: $spacing-02;
+  background: $border-subtle-01;
+  transition: background var(--motion-moderate-02) var(--ease-productive);
+}
+.railDone {
+  background: $border-strong-01;
+}
+.stepSpinner {
+  width: 20px !important;
+  min-height: 20px;
+  :global(.cds--inline-loading__animation) {
+    margin: 0;
+  }
+}
+.iconPending {
+  fill: $icon-disabled;
+}
+.iconWrap {
+  display: inline-flex;
+}
+.stepBody {
+  padding: $spacing-04 0 $spacing-04 $spacing-03;
+  min-width: 0;
+}
+.step:not(.stepLast) .stepBody {
+  border-bottom: 1px solid $border-subtle-01;
+}
+.stepHead {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-04;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid $focus;
+  }
+}
+.step[data-status='pending'] .stepTitle {
+  color: $text-secondary;
+}
+.stepTitle {
+  @include type-style('heading-compact-01');
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+.aiTag {
+  margin: 0;
+}
+.stepMeta {
+  @include type-style('label-01');
+  display: flex;
+  align-items: center;
+  gap: $spacing-04;
+  color: $text-secondary;
+}
+.model {
+  font-family: 'IBM Plex Mono', monospace;
+}
+.chev {
+  display: inline-flex;
+}
+.stepHeadline {
+  @include type-style('body-01');
+  margin-top: $spacing-02;
+}
+.stepWhat {
+  @include type-style('body-01');
+  margin-top: $spacing-02;
+  color: $text-placeholder;
+}
+.stepDetailWrap {
+  overflow: hidden;
+}
+.stepDetail {
+  padding-top: $spacing-04;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-04;
+}
+
+// ---------- fields ----------
+.fields {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid $border-subtle-01;
+}
+.field {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 5rem;
+  column-gap: $spacing-04;
+  padding: $spacing-03 $spacing-04;
+  border-bottom: 1px solid $border-subtle-01;
+  transition: background var(--motion-fast-02) var(--ease-productive);
+
+  &:hover {
+    background: $layer-hover-01;
+  }
+}
+.fieldLabel {
+  @include type-style('label-01');
+  color: $text-secondary;
+  padding-top: 2px;
+}
+.fieldValue {
+  @include type-style('body-compact-01');
+  overflow-wrap: anywhere;
+}
+.conf {
+  @include type-style('label-01');
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $spacing-02;
+  color: $text-secondary;
+  text-transform: capitalize;
+}
+.confDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.source {
+  @include type-style('helper-text-01');
+  grid-column: 2 / 4;
+  color: $text-helper;
+  font-family: 'IBM Plex Mono', monospace;
+  margin-top: $spacing-01;
+}
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+  @include type-style('body-compact-01');
+
+  th {
+    @include type-style('label-01');
+    text-align: left;
+    color: $text-secondary;
+    padding: $spacing-03 $spacing-04;
+    background: $layer-accent-01;
+  }
+  td {
+    padding: $spacing-03 $spacing-04;
+    border-bottom: 1px solid $border-subtle-01;
+    vertical-align: top;
+  }
+  tfoot td {
+    @include type-style('label-01');
+    color: $text-secondary;
+    border-bottom: none;
+  }
+}
+.r {
+  text-align: right !important;
+}
+.hsn {
+  color: $text-helper;
+  @include type-style('label-01');
+}
+.notes,
+.warnings {
+  @include type-style('label-01');
+  color: $text-secondary;
+  padding-left: $spacing-05;
+  list-style: disc;
+}
+
+// ---------- rules ----------
+.rules {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-04;
+}
+.rule {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: $spacing-03;
+  align-items: start;
+}
+.ruleName {
+  @include type-style('heading-compact-01');
+}
+.code {
+  @include type-style('code-01');
+  color: $text-helper;
+  margin-left: $spacing-02;
+}
+.ruleMsg {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin-top: $spacing-01;
+}
+
+// ---------- billing ----------
+.billing {
+  padding: $spacing-04;
+  background: $layer-02;
+  border: 1px solid $border-subtle-02;
+}
+.billingHead {
+  @include type-style('label-01');
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: $spacing-03;
+}
+.bar {
+  position: relative;
+  display: flex;
+  height: $spacing-04;
+  background: $layer-accent-01;
+}
+.barBefore,
+.barThis {
+  display: inline-block;
+  height: 100%;
+}
+.barBefore {
+  background: $border-strong-01;
+}
+.barThis {
+  background: $interactive;
+}
+.barOver {
+  background: $support-warning;
+}
+.barLimit {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: $text-primary;
+}
+.billingLegend {
+  @include type-style('label-01');
+  display: flex;
+  gap: $spacing-06;
+  margin-top: $spacing-03;
+  color: $text-secondary;
+
+  i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: $spacing-02;
+    vertical-align: middle;
+  }
+}
+
+// ---------- raw output ----------
+.raw {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-03;
+}
+.rawToggle {
+  all: unset;
+  @include type-style('label-01');
+  color: $link-primary;
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    outline: 2px solid $focus;
+  }
+}
+.rawCode {
+  max-width: none;
+}
+
+// ---------- outcome ----------
+.outcome {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+}
+.card {
+  padding: $spacing-05;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+}
+.cardTitle {
+  @include type-style('heading-compact-01');
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  margin-bottom: $spacing-04;
+}
+.cardHint {
+  @include type-style('label-01');
+  color: $text-helper;
+  font-weight: 400;
+}
+.summary {
+  @include type-style('body-02');
+}
+.emailHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.emailSubject {
+  @include type-style('heading-compact-01');
+  margin-bottom: $spacing-03;
+}
+.emailBody {
+  @include type-style('body-01');
+  white-space: pre-wrap;
+  font-family: inherit;
+  padding: $spacing-04;
+  margin-bottom: $spacing-03;
+  background: $layer-02;
+  border-left: 3px solid $border-strong-01;
+}
+.history {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-04;
+
+  li {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    gap: $spacing-03;
+    @include type-style('body-compact-01');
+  }
+}
+.historyMeta {
+  @include type-style('label-01');
+  color: $text-secondary;
+  margin-left: $spacing-03;
+}
+.historyNote {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin-top: $spacing-01;
+}

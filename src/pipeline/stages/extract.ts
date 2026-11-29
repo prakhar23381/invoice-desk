@@ -57,9 +57,8 @@ export async function extract(
     headline: `Read ${extraction.lines.length} line item${extraction.lines.length === 1 ? "" : "s"} from ${extraction.vendorName ?? "an unnamed vendor"} ${via}`,
     output: extraction,
     ai,
-    warnings: [
-      ...(lowFields.length ? [`Low confidence: ${lowFields.join(", ")}`] : []),
-      ...extraction.readingNotes,
-    ],
+    // Reading notes are information (shown with the fields), not problems:
+    // only low confidence flags the stage. The self-check decides what it means.
+    warnings: lowFields.length ? [`Low confidence: ${lowFields.join(", ")}`] : [],
   };
 }

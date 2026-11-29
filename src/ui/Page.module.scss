@@ -1,0 +1,42 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.page {
+  max-width: 100rem;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-07;
+  margin-bottom: $spacing-07;
+}
+
+.eyebrow {
+  @include type-style('label-01');
+  color: $text-secondary;
+  margin-bottom: $spacing-03;
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
+.title {
+  @include type-style('heading-05');
+  color: $text-primary;
+}
+
+.description {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin-top: $spacing-03;
+  max-width: 48rem;
+}
+
+.actions {
+  display: flex;
+  gap: $spacing-03;
+  flex-shrink: 0;
+}

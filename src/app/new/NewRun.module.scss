@@ -1,0 +1,194 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.notice {
+  max-width: none;
+  margin-bottom: $spacing-06;
+}
+
+.upload {
+  background: $layer-01;
+  padding: $spacing-06;
+  border: 1px solid $border-subtle-01;
+
+  :global(.cds--file-browse-btn) {
+    max-width: none;
+  }
+  :global(.cds--file__drop-container) {
+    height: 7rem;
+    max-width: none;
+    justify-content: center;
+    align-items: center;
+    @include type-style('body-compact-02');
+  }
+}
+
+.uploading {
+  margin-top: $spacing-04;
+}
+
+.sectionTitle {
+  @include type-style('heading-03');
+  margin-top: $spacing-09;
+}
+
+.sectionHint {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin: $spacing-02 0 $spacing-06;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $spacing-05;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-02;
+  min-height: 10.5rem;
+  padding: $spacing-05;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast-02) var(--ease-productive),
+    box-shadow var(--motion-fast-02) var(--ease-productive);
+
+  &:hover:not(:disabled) {
+    border-color: $border-interactive;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+
+    .arrow {
+      transform: translateX(3px);
+      fill: $icon-interactive;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.skeleton {
+  cursor: default;
+  background: linear-gradient(90deg, $layer-01 0%, $skeleton-background 50%, $layer-01 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.cardTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-04;
+}
+
+.pdfIcon {
+  fill: $support-error;
+}
+
+.arrow {
+  fill: $icon-secondary;
+  transition:
+    transform var(--motion-fast-02) var(--ease-productive),
+    fill var(--motion-fast-02) var(--ease-productive);
+}
+
+.cardLoading {
+  width: auto;
+  min-height: 0;
+}
+
+.fileName {
+  @include type-style('body-compact-01');
+  font-family: 'IBM Plex Mono', monospace;
+  color: $text-primary;
+  word-break: break-all;
+}
+
+.vendor {
+  @include type-style('label-01');
+  color: $text-secondary;
+}
+
+.cardFoot {
+  margin-top: auto;
+  padding-top: $spacing-04;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: $spacing-03;
+  @include type-style('label-01');
+}
+
+.tested {
+  color: $text-secondary;
+}
+
+.how {
+  margin-top: $spacing-09;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+
+  :global(.cds--accordion__content) {
+    padding-inline-end: $spacing-05;
+  }
+}
+
+.howGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $spacing-07;
+  padding-block: $spacing-03 $spacing-05;
+}
+
+.howCol {
+  border-top: 2px solid $border-interactive;
+  padding-top: $spacing-05;
+}
+
+.howHead {
+  @include type-style('heading-compact-01');
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+}
+
+.howBody {
+  @include type-style('body-01');
+  color: $text-secondary;
+  margin: $spacing-03 0 $spacing-04;
+}
+
+.howStages {
+  @include type-style('label-01');
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02;
+  list-style: none;
+  padding: 0;
+
+  li {
+    padding: $spacing-01 $spacing-03;
+    background: $layer-02;
+    border: 1px solid $border-subtle-02;
+  }
+}
