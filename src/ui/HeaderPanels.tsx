@@ -16,7 +16,8 @@ type Panel = "help" | "workspace" | null;
 const PROVIDER_LABEL: Record<string, string> = {
   claude: "Claude API",
   "claude-cli": "Claude, via local Claude Code (development)",
-  gemini: "Gemini API",
+  gemini: "Gemini API, free tier (default without your own key)",
+  grok: "Grok (xAI API)",
 };
 
 export function HeaderActions() {

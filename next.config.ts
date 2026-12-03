@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/runs": ["./fixtures/invoices/files/*.pdf"],
   },
+  // Native module used to render PDF pages to images for Grok.
+  serverExternalPackages: ["@napi-rs/canvas"],
   cacheComponents: true,
   partialPrefetching: true,
   sassOptions: {

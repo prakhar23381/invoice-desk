@@ -23,6 +23,9 @@ importers:
       '@google/genai':
         specifier: ^3.6.1
         version: 3.6.1
+      '@napi-rs/canvas':
+        specifier: 1.2.1
+        version: 1.2.1
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -4620,7 +4623,6 @@ snapshots:
       '@napi-rs/canvas-linux-x64-musl': 1.2.1
       '@napi-rs/canvas-win32-arm64-msvc': 1.2.1
       '@napi-rs/canvas-win32-x64-msvc': 1.2.1
-    optional: true
 
   '@neondatabase/serverless@1.2.2': {}
 

@@ -194,7 +194,9 @@ async function main() {
     if (model) process.env.GEMINI_MODELS = model;
     const label = opts.cached
       ? "Cached model extractions (saved from earlier live Gemini runs; no new AI calls)"
-      : activeProvider() !== "gemini"
+      : activeProvider() === "grok"
+        ? `Grok ${activeModel()} (xAI API)`
+        : activeProvider() !== "gemini"
         ? `Claude ${activeModel()} (${activeProvider() === "claude-cli" ? "via local Claude Code CLI" : "API"})`
         : model ?? `Default model order (${geminiModels().join(" → ")})`;
     console.log(`\n=== ${label} ===`);

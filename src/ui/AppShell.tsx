@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { createContext, Suspense, useContext, type ReactNode } from "react";
 import { usePoll } from "./api";
 import { CountBadge } from "./CountBadge";
+import { AiKeyPrompt } from "./AiKeyPrompt";
 import { HeaderActions } from "./HeaderPanels";
 import { ToastProvider } from "./Toasts";
 import styles from "./AppShell.module.scss";
@@ -61,7 +62,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SideNavItems>
       </SideNav>
       <Content id="main-content" className={styles.content}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          {/* Reads the URL, which is only known at request time. */}
+          <Suspense fallback={null}>
+            <AiKeyPrompt />
+          </Suspense>
+        </ToastProvider>
       </Content>
     </ReviewQueueContext.Provider>
   );

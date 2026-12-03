@@ -25,6 +25,7 @@
     "@carbon/icons-react": "^11.92.0",
     "@carbon/react": "^1.121.0",
     "@google/genai": "^3.6.1",
+    "@napi-rs/canvas": "1.2.1",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
     "drizzle-orm": "^0.45.4",

@@ -1,0 +1,99 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+@use '@carbon/react/scss/motion' as *;
+
+.prompt {
+  position: fixed;
+  z-index: 8000;
+  width: 24rem;
+  padding: $spacing-06 $spacing-06 $spacing-05;
+  background: $layer-01;
+  border: 1px solid $border-subtle-01;
+  border-top: 3px solid $interactive;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  animation: prompt-in $duration-moderate-02 motion(entrance, productive);
+
+  // Caret pointing left at the Settings item.
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--caret-top) - 8px);
+    left: -8px;
+    width: 14px;
+    height: 14px;
+    background: $layer-01;
+    border-left: 1px solid $border-subtle-01;
+    border-bottom: 1px solid $border-subtle-01;
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    animation: none;
+  }
+}
+
+.close {
+  position: absolute;
+  top: $spacing-03;
+  right: $spacing-03;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  color: $icon-secondary;
+  cursor: pointer;
+
+  &:hover {
+    background: $layer-hover-01;
+  }
+  &:focus-visible {
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+}
+
+.title {
+  @include type-style('heading-compact-02');
+  color: $text-primary;
+  margin-bottom: $spacing-03;
+  padding-right: $spacing-07;
+}
+
+.text {
+  @include type-style('body-compact-01');
+  color: $text-secondary;
+  margin-bottom: $spacing-04;
+
+  strong {
+    color: $text-primary;
+    font-weight: 600;
+  }
+}
+
+.skip {
+  margin-top: $spacing-03;
+  width: 100%;
+  max-width: none;
+}
+
+// Settings item in the side nav while the prompt points at it.
+:global(body[data-ai-key-prompt] .cds--side-nav a.cds--side-nav__link[href="/settings"]) {
+  background: $layer-selected-01;
+  box-shadow: inset 3px 0 0 $interactive;
+}

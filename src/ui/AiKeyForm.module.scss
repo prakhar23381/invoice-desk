@@ -1,0 +1,19 @@
+@use '@carbon/react/scss/spacing' as *;
+
+.form {
+  display: grid;
+  grid-template-columns: auto minmax(16rem, 28rem) auto;
+  align-items: end;
+  gap: $spacing-06;
+}
+.compact {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: $spacing-05;
+}
+.error {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 0;
+}

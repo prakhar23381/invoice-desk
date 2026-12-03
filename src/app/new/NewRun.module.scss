@@ -121,7 +121,6 @@
   @include type-style('body-compact-01');
   font-family: 'IBM Plex Mono', monospace;
   color: $text-primary;
-  word-break: break-all;
 }
 
 .vendor {
@@ -141,6 +140,11 @@
 
 .tested {
   color: $text-secondary;
+}
+.again {
+  display: block;
+  margin-top: $spacing-01;
+  color: $text-helper;
 }
 
 .how {

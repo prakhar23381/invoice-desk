@@ -8,8 +8,8 @@ import { Button, InlineNotification, SkeletonText, Tag } from "@carbon/react";
 import { Renew, Launch, ChevronRight } from "@carbon/icons-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useState, ViewTransition } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, ViewTransition } from "react";
 import { api, usePoll } from "@/ui/api";
 import { isoDate, rupees, seconds } from "@/ui/format";
 import { Page } from "@/ui/Page";
@@ -27,10 +27,17 @@ import styles from "./RunView.module.scss";
 const PdfPanel = dynamic(() => import("./PdfPanel"), { ssr: false });
 
 const ACTIVE = new Set(["queued", "running"]);
+const noSubscribe = () => () => {};
 
 export function RunView() {
   const { id } = useParams<{ id: string }>();
-  const fileHint = useSearchParams().get("f");
+  // File name handed over by the New run screen, so the header can render
+  // (and morph from the clicked card) before the run is fetched.
+  const fileHint = useSyncExternalStore(
+    noSubscribe,
+    () => sessionStorage.getItem(`run-file:${id}`),
+    () => null,
+  );
   const toast = useToast();
   const [override, setOverride] = useState<Run | null>(null);
   const { data, error, refresh } = usePoll<Run>(`/api/runs/${id}`, 700, (r) => ACTIVE.has(r.status));
@@ -55,7 +62,17 @@ export function RunView() {
   if (error && !run)
     return (
       <Page title="Run not found" eyebrow={<Link href="/">Dashboard</Link>}>
-        <InlineNotification kind="error" title="Couldn't load this run" subtitle={error} lowContrast hideCloseButton />
+        <InlineNotification
+          kind="info"
+          title={error === "Run not found." ? "This run doesn't exist" : "Couldn't load this run"}
+          subtitle={error === "Run not found." ? "It may have been cleared when the demo data was reset." : error}
+          lowContrast
+          hideCloseButton
+          className={styles.notice}
+        />
+        <Button as={Link} href="/" kind="tertiary" size="md" style={{ marginTop: "1rem" }}>
+          Back to the dashboard
+        </Button>
       </Page>
     );
 

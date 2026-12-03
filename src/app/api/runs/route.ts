@@ -2,6 +2,8 @@
  * POST /api/runs — start a run.
  *   multipart/form-data: file=<pdf>, [useCache=true|false]
  *   application/json:    { "sampleId": "HP-1", "useCache"?: boolean }
+ *   If the reviewer saved their own AI key (encrypted cookie, see server/ai-key),
+ *   the run uses it; otherwise the server's default model.
  * Returns 202 { id } at once; the pipeline runs after the response.
  *
  * GET /api/runs?status=&decision=&needsReview=1&limit= — newest first.
@@ -13,6 +15,8 @@ import { handle } from "@/server/http";
 import { createRun, executeRun, failStaleRuns, HttpError, listRuns, validatePdf } from "@/server/runs";
 import { readSample } from "@/server/samples";
 import { inArray, count } from "drizzle-orm";
+import { withUserKey } from "@/lib/llm-context";
+import { userKeyFrom } from "@/server/ai-key";
 
 export const maxDuration = 300; // keep in sync with RUN_MAX_DURATION_S
 
@@ -53,7 +57,8 @@ export async function POST(req: Request) {
     }
 
     const { id } = await createRun(input);
-    after(() => executeRun(id, input.file));
+    const key = userKeyFrom(req);
+    after(() => withUserKey(key, () => executeRun(id, input.file)));
     return Response.json({ id }, { status: 202, headers: { Location: `/api/runs/${id}` } });
   });
 }

@@ -6,6 +6,9 @@
 import { Button, InlineLoading, Layer, Modal, NumberInput, SkeletonPlaceholder, Toggle } from "@carbon/react";
 import { Reset, Save, TrashCan } from "@carbon/icons-react";
 import { useState } from "react";
+import { clearAiKey, providerName, useAiKeyStatus } from "@/ui/ai-key";
+import { AiKeyForm } from "@/ui/AiKeyForm";
+import { AiKeyInfo } from "@/ui/AiKeyInfo";
 import type { AllSettings } from "@/server/settings";
 import { api, usePoll } from "@/ui/api";
 import { useReviewQueueCount } from "@/ui/AppShell";
@@ -132,6 +135,8 @@ export function Settings() {
         </div>
       </section>
 
+      <AiKeyCard />
+
       <section id="reset" className={`${styles.card} ${styles.danger}`}>
         <div className={styles.cardHead}>
           <div>
@@ -159,5 +164,64 @@ export function Settings() {
         {resetting ? <InlineLoading description="Reseeding the database…" /> : null}
       </Modal>
     </Page>
+  );
+}
+
+/** "Bring your own key": the key goes to the server once and is kept in an encrypted httpOnly cookie. */
+function AiKeyCard() {
+  const status = useAiKeyStatus();
+  const [removing, setRemoving] = useState(false);
+  const toast = useToast();
+
+  async function remove() {
+    setRemoving(true);
+    try {
+      await clearAiKey();
+      toast({ kind: "info", title: "Key removed", subtitle: "New runs use the free-tier Gemini model again." });
+    } catch (e) {
+      toast({ kind: "error", title: "Key not removed", subtitle: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setRemoving(false);
+    }
+  }
+
+  return (
+    <section id="ai-key" className={styles.card}>
+      <div className={styles.cardHead}>
+        <div>
+          <h2 className={styles.cardTitle}>
+            Your AI key (optional)
+            <AiKeyInfo />
+          </h2>
+          <p className={styles.cardHint}>
+            Without a key of your own, the app falls back to <strong>Google Gemini on the free tier</strong>
+            {status?.default.provider === "gemini" ? <> (<span className="mono">{status.default.model}</span>)</> : null}: free, but it can be slow
+            when Google is busy and stops for the day when the quota runs out. Sample invoices work either way, from saved Claude Haiku readings.
+          </p>
+          <p className={styles.cardHint}>
+            Add a Claude or Gemini API key for fast, reliable reads of your own invoices. It&rsquo;s checked, encrypted, kept only in your browser and
+            used just for the runs you start. The <strong>ⓘ</strong> next to the title explains exactly how.
+          </p>
+        </div>
+        {status?.provider ? (
+          <div className={styles.actions}>
+            <Button kind="danger--ghost" size="md" renderIcon={TrashCan} disabled={removing} onClick={remove}>
+              {removing ? "Removing…" : "Remove key"}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+      {!status ? (
+        <SkeletonPlaceholder className={styles.skeletonSmall} />
+      ) : status.provider ? (
+        <p className={styles.cardHint}>
+          New runs use your {providerName(status.provider)} key <code>{status.hint}</code>.
+        </p>
+      ) : (
+        <Layer>
+          <AiKeyForm onSaved={(s) => toast({ kind: "success", title: `Your ${providerName(s.provider ?? "")} key is in use`, subtitle: "New runs are read live with it." })} />
+        </Layer>
+      )}
+    </section>
   );
 }

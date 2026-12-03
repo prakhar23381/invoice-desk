@@ -3,6 +3,9 @@
  * can be switched with an env var without touching pipeline code:
  *   LLM_PROVIDER=gemini      Gemini API (GEMINI_API_KEY)
  *   LLM_PROVIDER=claude      Claude API (ANTHROPIC_API_KEY), model CLAUDE_MODEL
+ *   LLM_PROVIDER=grok        xAI API (XAI_API_KEY), model GROK_MODEL. xAI takes
+ *                            no PDFs, so pages are sent as PNG images, plus the
+ *                            text layer when the PDF has one.
  *   LLM_PROVIDER=claude-cli  LOCAL ONLY: the `claude` CLI on this machine, signed
  *                            in with the developer's Claude subscription. For
  *                            testing before an API key exists; refuses to run
@@ -19,8 +22,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CLAUDE_MODEL, FALLBACK_BETA, claude, supportsServerFallback } from "./claude";
+import { userKey } from "./llm-context";
 
-export type Provider = "gemini" | "claude" | "claude-cli";
+export type Provider = "gemini" | "claude" | "claude-cli" | "grok";
 export type Effort = "low" | "medium" | "high";
 
 export interface JsonRequest<T extends z.ZodType> {
@@ -71,13 +75,17 @@ const GEMINI_TIMEOUT_MS = 90_000;
 /** Overall limit for one generateJson call when the caller sets none. */
 const DEFAULT_BUDGET_MS = 180_000;
 
+/** The provider for this call: the reviewer's own key wins over the server default. */
 export function activeProvider(): Provider {
+  const own = userKey();
+  if (own) return own.provider;
   const p = process.env.LLM_PROVIDER;
-  return p === "claude" || p === "claude-cli" ? p : "gemini";
+  return p === "claude" || p === "claude-cli" || p === "grok" ? p : "gemini";
 }
 
 export function activeModel(): string {
-  return activeProvider() === "gemini" ? geminiModels()[0] : CLAUDE_MODEL;
+  const p = activeProvider();
+  return p === "gemini" ? geminiModels()[0] : p === "grok" ? grokModel() : CLAUDE_MODEL;
 }
 
 export async function generateJson<T extends z.ZodType>(
@@ -86,12 +94,25 @@ export async function generateJson<T extends z.ZodType>(
   const provider = activeProvider();
   if (provider === "claude") return viaClaude(req);
   if (provider === "claude-cli") return viaClaudeCli(req);
+  if (provider === "grok") return viaGrok(req);
   return viaGemini(req);
 }
 
 // ---------- Gemini ----------
 
 let gemini: GoogleGenAI | undefined;
+
+function geminiClient(): GoogleGenAI {
+  const own = userKey();
+  if (own) return new GoogleGenAI({ apiKey: own.apiKey, httpOptions: { timeout: GEMINI_TIMEOUT_MS } });
+  if (!process.env.GEMINI_API_KEY) throw new Error(NO_KEY_MESSAGE);
+  gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: GEMINI_TIMEOUT_MS } });
+  return gemini;
+}
+
+/** Shown on the run when the server has no key and the reviewer sent none. */
+export const NO_KEY_MESSAGE =
+  "No AI key is available for live reading. Add your own Claude or Gemini API key in Settings → Your AI key, or run one of the sample invoices (their AI readings are saved).";
 
 const GEMINI_THINKING: Record<Effort, ThinkingLevel> = {
   low: ThinkingLevel.LOW,
@@ -109,11 +130,7 @@ function toGeminiSchema(schema: z.ZodType): unknown {
 async function viaGemini<T extends z.ZodType>(
   req: JsonRequest<T>,
 ): Promise<JsonResult<z.infer<T>>> {
-  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
-  gemini ??= new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { timeout: GEMINI_TIMEOUT_MS },
-  });
+  const client = geminiClient();
 
   const parts = [
     ...(req.pdf
@@ -132,7 +149,7 @@ async function viaGemini<T extends z.ZodType>(
   const started = Date.now();
   const deadline = started + (req.budgetMs ?? DEFAULT_BUDGET_MS);
   const { res, model } = await withModelFallback(deadline, (model, signal) =>
-    gemini!.models.generateContent({
+    client.models.generateContent({
       model,
       contents: [{ role: "user", parts }],
       config: {
@@ -194,13 +211,16 @@ function quotaCooldownMs(err: unknown): number | null {
  * Try each model in GEMINI_MODELS once; on a retryable error move to the next.
  * If every model fails, wait and go round again, until the deadline.
  */
+/** Cooldowns are per key: one reviewer's spent quota mustn't block the server key. */
+const cooldownKey = (model: string) => `${userKey()?.apiKey.slice(-8) ?? "server"}:${model}`;
+
 async function withModelFallback<R>(
   deadline: number,
   call: (model: string, signal: AbortSignal) => Promise<R>,
 ): Promise<{ res: R; model: string }> {
   let lastErr: unknown = new Error("AI call budget exhausted before any attempt");
   for (let round = 0; ; round++) {
-    const usable = geminiModels().filter((m) => (quotaCooldown.get(m) ?? 0) <= Date.now());
+    const usable = geminiModels().filter((m) => (quotaCooldown.get(cooldownKey(m)) ?? 0) <= Date.now());
     if (!usable.length)
       throw new Error(`Every Gemini model is over its free-tier quota for now (last error: ${errText(lastErr)})`);
     for (const model of usable) {
@@ -212,10 +232,10 @@ async function withModelFallback<R>(
         if (!isRetryable(err)) throw err;
         lastErr = err;
         const cooldown = quotaCooldownMs(err);
-        if (cooldown) quotaCooldown.set(model, Date.now() + cooldown);
+        if (cooldown) quotaCooldown.set(cooldownKey(model), Date.now() + cooldown);
       }
     }
-    if (geminiModels().every((m) => (quotaCooldown.get(m) ?? 0) > Date.now())) continue; // throws above
+    if (geminiModels().every((m) => (quotaCooldown.get(cooldownKey(m)) ?? 0) > Date.now())) continue; // throws above
     const wait = Math.min(3000 * 2 ** round, deadline - Date.now() - 1000);
     if (wait <= 0) throw new Error(`AI call gave up after its time budget (last error: ${errText(lastErr)})`);
     await new Promise((r) => setTimeout(r, wait));
@@ -233,11 +253,11 @@ function errText(err: unknown): string {
 async function viaClaude<T extends z.ZodType>(
   req: JsonRequest<T>,
 ): Promise<JsonResult<z.infer<T>>> {
-  if (!process.env.ANTHROPIC_API_KEY)
-    throw new Error("ANTHROPIC_API_KEY is not set");
+  const own = userKey();
+  if (!own && !process.env.ANTHROPIC_API_KEY) throw new Error(NO_KEY_MESSAGE);
 
   const started = Date.now();
-  const res = await claude().beta.messages.parse({
+  const res = await claude(own?.apiKey).beta.messages.parse({
     model: CLAUDE_MODEL,
     max_tokens: 16000,
     ...(supportsServerFallback(CLAUDE_MODEL) ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
@@ -283,6 +303,107 @@ async function viaClaude<T extends z.ZodType>(
     outputTokens: res.usage.output_tokens,
     durationMs: Date.now() - started,
   };
+}
+
+// ---------- Grok (xAI) ----------
+
+export function grokModel(): string {
+  return process.env.GROK_MODEL || "grok-4.6";
+}
+
+const GROK_TIMEOUT_MS = 90_000;
+/** Render scale for page images: ~1.5× is ~110 dpi on A4, enough for small print. */
+const GROK_RENDER_SCALE = 2;
+const GROK_EFFORT: Record<Effort, string> = { low: "low", medium: "low", high: "high" };
+
+/** PDF pages as PNG data URLs, plus the text layer (empty for scans). */
+async function pdfForGrok(pdf: Buffer): Promise<{ images: string[]; text: string }> {
+  const { extractText, getDocumentProxy, renderPageAsImage } = await import("unpdf");
+  const doc = await getDocumentProxy(new Uint8Array(pdf));
+  const { text } = await extractText(doc, { mergePages: true });
+  const images: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    images.push(
+      await renderPageAsImage(doc, i, {
+        canvasImport: () => import("@napi-rs/canvas"),
+        scale: GROK_RENDER_SCALE,
+        toDataURL: true,
+      }),
+    );
+  }
+  return { images, text: text.trim() };
+}
+
+async function viaGrok<T extends z.ZodType>(req: JsonRequest<T>): Promise<JsonResult<z.infer<T>>> {
+  if (!process.env.XAI_API_KEY) throw new Error("XAI_API_KEY is not set");
+  const model = grokModel();
+  const started = Date.now();
+  const deadline = started + (req.budgetMs ?? DEFAULT_BUDGET_MS);
+
+  const content: unknown[] = [];
+  if (req.pdf) {
+    const { images, text } = await pdfForGrok(req.pdf);
+    for (const url of images) content.push({ type: "image_url", image_url: { url, detail: "high" } });
+    content.push({
+      type: "text",
+      text: text
+        ? `The images above are the pages of the invoice PDF. Its text layer, for exact characters (trust the images for layout):\n\n${text}`
+        : "The images above are the pages of a scanned invoice PDF (no text layer).",
+    });
+  }
+  content.push({ type: "text", text: req.prompt });
+
+  const { $schema: _drop, ...schema } = z.toJSONSchema(req.schema) as Record<string, unknown>;
+  void _drop;
+  const body = JSON.stringify({
+    model,
+    messages: [
+      { role: "system", content: req.system },
+      { role: "user", content },
+    ],
+    response_format: { type: "json_schema", json_schema: { name: "answer", schema, strict: true } },
+    ...(/reasoning|mini/.test(model) ? { reasoning_effort: GROK_EFFORT[req.effort ?? "medium"] } : {}),
+  });
+
+  let lastErr = "no attempt made";
+  for (let attempt = 0; ; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1000) throw new Error(`AI call gave up after its time budget (last error: ${lastErr})`);
+    let res: Response;
+    try {
+      res = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.XAI_API_KEY}` },
+        body,
+        signal: AbortSignal.timeout(Math.min(remaining, GROK_TIMEOUT_MS)),
+      });
+    } catch (err) {
+      lastErr = errText(err);
+      continue;
+    }
+    if (res.ok) {
+      const json = (await res.json()) as {
+        model?: string;
+        choices?: { message?: { content?: string; refusal?: string }; finish_reason?: string }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      const choice = json.choices?.[0];
+      if (choice?.message?.refusal) throw new Error(`Grok declined the request: ${choice.message.refusal}`);
+      const text = choice?.message?.content;
+      if (!text) throw new Error(`Grok returned no text (finish reason: ${choice?.finish_reason ?? "unknown"})`);
+      return {
+        data: req.schema.parse(JSON.parse(text)),
+        provider: "grok",
+        model: json.model ?? model,
+        inputTokens: json.usage?.prompt_tokens,
+        outputTokens: json.usage?.completion_tokens,
+        durationMs: Date.now() - started,
+      };
+    }
+    lastErr = `${res.status} ${(await res.text()).slice(0, 200)}`;
+    if (res.status !== 429 && res.status < 500) throw new Error(`xAI API error: ${lastErr}`);
+    await new Promise((r) => setTimeout(r, Math.min(2000 * 2 ** attempt, Math.max(0, deadline - Date.now() - 1000))));
+  }
 }
 
 // ---------- Claude via the local CLI (development only) ----------

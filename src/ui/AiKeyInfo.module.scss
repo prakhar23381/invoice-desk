@@ -1,0 +1,45 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.tip {
+  vertical-align: middle;
+  margin-left: $spacing-03;
+}
+
+// Wider than Carbon's default toggletip: this one holds two short lists.
+.tip :global(.cds--popover-content),
+.tip :global(.cds--toggletip-content) {
+  max-inline-size: 32rem;
+  inline-size: min(32rem, calc(100vw - 2rem));
+}
+
+.body {
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+  padding-right: $spacing-02;
+}
+
+.heading {
+  @include type-style('heading-compact-01');
+  margin: $spacing-04 0 $spacing-02;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.list {
+  @include type-style('body-compact-01');
+  padding-left: $spacing-05;
+
+  li {
+    margin-bottom: $spacing-02;
+  }
+}
+.bullets li {
+  list-style: disc;
+}
+.steps li {
+  list-style: decimal;
+}

@@ -14,8 +14,11 @@ import { api, usePoll } from "@/ui/api";
 import { dur, ease } from "@/ui/motion";
 import { Page } from "@/ui/Page";
 import { DecisionLabel } from "@/ui/status";
+import { FileName } from "@/ui/FileName";
 import { HowItWorks } from "./HowItWorks";
 import styles from "./NewRun.module.scss";
+import { providerName, useAiKeyStatus } from "@/ui/ai-key";
+import Link from "next/link";
 
 type RunRow = { id: string; sampleId: string | null; decision: "approve" | "hold" | "reject" | null; status: string };
 
@@ -26,7 +29,12 @@ export function NewRun() {
   const [launching, setLaunching] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const lastRunOf = (sampleId: string) => runs.data?.runs.find((r) => r.sampleId === sampleId && r.status === "done");
+  // The list is newest first; a sample's first run is its real outcome. Running
+  // the same file again is (correctly) rejected as a duplicate.
+  const runsOf = (sampleId: string) => (runs.data?.runs ?? []).filter((r) => r.sampleId === sampleId && r.status === "done");
+  const firstRunOf = (sampleId: string) => runsOf(sampleId).at(-1);
+
+  const aiKey = useAiKeyStatus();
 
   async function start(body: FormData | { sampleId: string }, key: string, fileName: string) {
     setError(null);
@@ -36,7 +44,8 @@ export function NewRun() {
         method: "POST",
         body: body instanceof FormData ? body : JSON.stringify(body),
       });
-      startTransition(() => router.push(`/runs/${id}?f=${encodeURIComponent(fileName)}`));
+      sessionStorage.setItem(`run-file:${id}`, fileName);
+      startTransition(() => router.push(`/runs/${id}`));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setLaunching(null);
@@ -67,6 +76,18 @@ export function NewRun() {
           }}
         />
         {launching === "upload" ? <InlineLoading description="Uploading and starting the run…" className={styles.uploading} /> : null}
+        <p className={styles.sectionHint}>
+          {aiKey?.provider ? (
+            <>
+              Your invoices are read live with your {providerName(aiKey.provider)} key. <Link href="/settings#ai-key">Change it</Link>
+            </>
+          ) : (
+            <>
+              Your invoices are read by <strong>Google Gemini on the free tier</strong>, which can be slow when busy or stop when the daily quota runs
+              out. For a fast, reliable read, <Link href="/settings#ai-key">add your own Claude or Gemini key</Link>.
+            </>
+          )}
+        </p>
       </section>
 
       <h2 className={styles.sectionTitle}>Sample invoices</h2>
@@ -93,14 +114,19 @@ export function NewRun() {
                 {launching === s.id ? <InlineLoading description="Starting…" className={styles.cardLoading} /> : <ArrowRight size={16} className={styles.arrow} />}
               </div>
               <ViewTransition name={launching === s.id ? "run-file" : undefined} share="morph">
-                <div className={`${styles.fileName} mono`}>{s.fileName}</div>
+                <div className={`${styles.fileName} mono`}>
+                  <FileName name={s.fileName} />
+                </div>
               </ViewTransition>
               <div className={styles.vendor}>{s.vendor}</div>
               <div className={styles.cardFoot}>
-                {lastRunOf(s.id) ? (
+                {firstRunOf(s.id) ? (
                   <>
-                    <span className={styles.tested}>{s.title}</span>
-                    <DecisionLabel decision={lastRunOf(s.id)!.decision} size={14} />
+                    <span className={styles.tested}>
+                      {s.title}
+                      {runsOf(s.id).length > 1 ? <span className={styles.again}>Run again: caught as a duplicate</span> : null}
+                    </span>
+                    <DecisionLabel decision={firstRunOf(s.id)!.decision} size={14} />
                   </>
                 ) : (
                   <Tag size="sm" type="cool-gray">

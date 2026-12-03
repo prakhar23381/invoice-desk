@@ -17,8 +17,12 @@ export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 let client: Anthropic | undefined;
 
-/** Lazily created so importing this module never throws when the key is missing. */
-export function claude(): Anthropic {
+/**
+ * Lazily created so importing this module never throws when the key is missing.
+ * With `apiKey` (a reviewer's own key) a separate client is made for that call.
+ */
+export function claude(apiKey?: string): Anthropic {
+  if (apiKey) return new Anthropic({ apiKey });
   client ??= new Anthropic();
   return client;
 }
