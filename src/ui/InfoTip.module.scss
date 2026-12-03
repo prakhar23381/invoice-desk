@@ -1,0 +1,40 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.tip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: $spacing-02;
+  line-height: 0;
+}
+
+.trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $icon-secondary;
+  cursor: help;
+
+  &:hover {
+    color: $icon-primary;
+  }
+  &:focus-visible {
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+}
+
+.text {
+  @include type-style('body-compact-01');
+  display: block;
+  max-width: 20rem;
+  text-align: left;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}

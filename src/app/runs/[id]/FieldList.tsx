@@ -51,6 +51,7 @@ export function FieldList({ ex, onHover }: { ex: Extraction; onHover: (needles: 
         <motion.div
           key={r.label}
           className={styles.field}
+          data-field={r.label}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: dur.moderate02, ease: ease.entrance, delay: i * 0.04 }}

@@ -258,7 +258,7 @@ function ImportedRun({ run }: { run: Run }) {
         hideCloseButton
         className={styles.notice}
         title="Imported record"
-        subtitle="This invoice was handled before Invoice Desk and imported for the dashboard history. There is no PDF or step-by-step record; run an invoice to see the full trail."
+        subtitle="Handled before Invoice Desk, so there's no PDF or step-by-step record. Run an invoice to see the full trail."
       />
       <section className={styles.card} style={{ marginTop: "1rem", maxWidth: "48rem" }}>
         <h3 className={styles.cardTitle}>Outcome</h3>

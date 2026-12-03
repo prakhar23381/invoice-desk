@@ -3,6 +3,7 @@
 import { Accordion, AccordionItem } from "@carbon/react";
 import { MachineLearningModel, Rule, UserMultiple } from "@carbon/icons-react";
 import styles from "./NewRun.module.scss";
+import { InfoTip } from "@/ui/InfoTip";
 
 const GROUPS = [
   {
@@ -37,8 +38,8 @@ export function HowItWorks() {
                 <span>
                   {i + 1}. {g.title}
                 </span>
+                <InfoTip label={`About ${g.title}`}>{g.body}</InfoTip>
               </div>
-              <p className={styles.howBody}>{g.body}</p>
               <ol className={styles.howStages}>
                 {g.stages.map((s) => (
                   <li key={s}>{s}</li>

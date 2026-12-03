@@ -15,13 +15,14 @@ import { useReviewQueueCount } from "@/ui/AppShell";
 import { Page } from "@/ui/Page";
 import { useToast } from "@/ui/Toasts";
 import styles from "./Settings.module.scss";
+import { InfoTip } from "@/ui/InfoTip";
 
 type Rules = AllSettings["rules"];
 
 const FIELDS: { key: keyof Rules; label: string; unit: string; help: string; step: number; max?: number }[] = [
   { key: "mathToleranceRupees", label: "Rounding allowance", unit: "₹", step: 0.5, help: "Line totals and subtotal + tax = total may be off by this much before it counts as a mismatch." },
-  { key: "priceVariancePct", label: "Price difference allowed", unit: "%", step: 0.5, help: "A line priced above the PO by up to this %…" },
-  { key: "priceVarianceRupees", label: "…or this much per line", unit: "₹", step: 50, help: "…whichever is smaller, is approved with a note. Above it, the invoice is held." },
+  { key: "priceVariancePct", label: "Price over PO allowed", unit: "%", step: 0.5, help: "A line priced above the PO by up to this % is approved with a note; above it, the invoice is held. If the ₹ cap per line is smaller, the cap applies." },
+  { key: "priceVarianceRupees", label: "Price over PO cap per line", unit: "₹", step: 50, help: "The most a line may be priced above the PO, in rupees, before the invoice is held. The smaller of this and the % allowance applies." },
   { key: "overbillTolerancePct", label: "Overbilling allowed on a PO", unit: "%", step: 0.5, help: "Total billed on a PO may exceed its value by this % before a person is asked." },
   { key: "overbillRejectPct", label: "Reject overbilling above", unit: "%", step: 0.5, help: "Beyond this %, the invoice is rejected rather than held." },
   { key: "duplicateWindowDays", label: "Duplicate look-back", unit: "days", step: 1, help: "Same vendor and same amount within this many days, under a different number, is held as a possible duplicate." },
@@ -72,12 +73,18 @@ export function Settings() {
   }
 
   return (
-    <Page title="Settings" description="The thresholds the rules use. Changes apply to new runs; earlier decisions keep the values they were made with.">
+    <Page
+      title="Settings"
+      description="Rule thresholds, AI options and demo reset."
+      info="Changes apply to new runs. Earlier decisions keep the values they were made with."
+    >
       <section className={styles.card}>
         <div className={styles.cardHead}>
           <div>
-            <h2 className={styles.cardTitle}>Rule thresholds</h2>
-            <p className={styles.cardHint}>Typical starting points; finance teams tune these to their own policy.</p>
+            <h2 className={styles.cardTitle}>
+              Rule thresholds
+              <InfoTip>Typical starting points. Finance teams tune these to their own policy.</InfoTip>
+            </h2>
           </div>
           <div className={styles.actions}>
             <Button kind="ghost" size="md" renderIcon={Reset} disabled={!data || atDefaults || saving} onClick={() => data && setDraft({ ...data.defaults.rules })}>
@@ -97,8 +104,11 @@ export function Settings() {
                 <div key={f.key} className={styles.field}>
                   <NumberInput
                     id={f.key}
-                    label={`${f.label} (${f.unit})`}
-                    helperText={f.help}
+                    label={
+                      <>
+                        {f.label} ({f.unit})<InfoTip label={`About ${f.label}`}>{f.help}</InfoTip>
+                      </>
+                    }
                     value={rules[f.key]}
                     min={0}
                     max={f.max}
@@ -118,20 +128,23 @@ export function Settings() {
       </section>
 
       <section className={styles.card}>
-        <h2 className={styles.cardTitle}>AI reading</h2>
+        <h2 className={styles.cardTitle}>
+          AI reading
+          <InfoTip>
+            A file read before (same bytes) skips the AI call and reuses that reading; the run says &ldquo;from cache&rdquo;. Keeps demos fast and
+            reliable. Turn off to watch the model read every time.
+          </InfoTip>
+        </h2>
         <div className={styles.toggleRow}>
           <Toggle
             id="use-cache"
             labelText="Reuse saved AI readings"
             labelA="Off: read every invoice fresh"
-            labelB="On: reuse a saved reading of the same file"
+            labelB="On: reuse saved readings"
             toggled={data?.demo.useCachedExtraction ?? true}
             disabled={!data || saving}
             onToggle={(on) => save({ demo: { useCachedExtraction: on } }, on ? "Saved readings will be reused" : "Every invoice will be read fresh")}
           />
-          <p className={styles.cardHint}>
-            A file read before (same bytes) skips the AI call and reuses that reading; the run says so. Keeps demos fast and reliable. Turn off to watch the model read every time.
-          </p>
         </div>
       </section>
 
@@ -140,8 +153,14 @@ export function Settings() {
       <section id="reset" className={`${styles.card} ${styles.danger}`}>
         <div className={styles.cardHead}>
           <div>
-            <h2 className={styles.cardTitle}>Reset demo data</h2>
-            <p className={styles.cardHint}>Deletes every run and review, restores the vendors, POs, goods receipts and earlier invoices, and puts the thresholds back to defaults. Saved AI readings are kept.</p>
+            <h2 className={styles.cardTitle}>
+              Reset demo data
+              <InfoTip>
+                Deletes every run and review, restores the vendors, POs, goods receipts and earlier invoices, and puts the thresholds back to defaults.
+                Saved AI readings are kept.
+              </InfoTip>
+            </h2>
+            <p className={styles.cardHint}>Back to a clean starting state.</p>
           </div>
           <Button kind="danger--tertiary" renderIcon={TrashCan} onClick={() => setResetOpen(true)}>
             Reset demo data
@@ -194,13 +213,9 @@ function AiKeyCard() {
             <AiKeyInfo />
           </h2>
           <p className={styles.cardHint}>
-            Without a key of your own, the app falls back to <strong>Google Gemini on the free tier</strong>
-            {status?.default.provider === "gemini" ? <> (<span className="mono">{status.default.model}</span>)</> : null}: free, but it can be slow
-            when Google is busy and stops for the day when the quota runs out. Sample invoices work either way, from saved Claude Haiku readings.
-          </p>
-          <p className={styles.cardHint}>
-            Add a Claude or Gemini API key for fast, reliable reads of your own invoices. It&rsquo;s checked, encrypted, kept only in your browser and
-            used just for the runs you start. The <strong>ⓘ</strong> next to the title explains exactly how.
+            Default: <strong>Google Gemini, free tier</strong>
+            {status?.default.provider === "gemini" ? <> (<span className="mono">{status.default.model}</span>)</> : null}. Add your own key for
+            faster, more reliable reads.
           </p>
         </div>
         {status?.provider ? (

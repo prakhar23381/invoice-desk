@@ -18,6 +18,8 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
 export default function PdfPanel({ url, highlight }: { url: string; highlight: string[] }) {
   const box = useRef<HTMLDivElement>(null);
+  /** The highlight the panel last scrolled to, so redraws don't scroll again. */
+  const scrolledFor = useRef<string | null>(null);
   const [width, setWidth] = useState(560);
   const [pages, setPages] = useState(0);
   const [rendered, setRendered] = useState(0);
@@ -43,13 +45,24 @@ export default function PdfPanel({ url, highlight }: { url: string; highlight: s
     if (!root) return;
     root.querySelectorAll(".textLayer span.hl").forEach((el) => el.classList.remove("hl"));
     const needles = needleKey ? needleKey.split(SEP).map(norm) : [];
-    if (!needles.length) return;
+    if (!needles.length) {
+      scrolledFor.current = null; // hovering the same field again should scroll to it again
+      return;
+    }
     const hits = [...root.querySelectorAll<HTMLSpanElement>(".textLayer span")].filter((el) => {
       const t = norm(el.textContent ?? "");
       return t.length >= 3 && needles.some((n) => t.includes(n) || (t.length >= 6 && n.includes(t)));
     });
     hits.forEach((el) => el.classList.add("hl"));
-    hits[0]?.scrollIntoView({ block: "center", behavior: "smooth" });
+
+    // Scroll the PDF panel only (scrollIntoView would also scroll the page under
+    // the reviewer), and only when the highlighted field changes: the text
+    // layer redraws as the run progresses, and that must not move anything.
+    const first = hits[0];
+    if (!first || scrolledFor.current === needleKey) return;
+    scrolledFor.current = needleKey;
+    const top = first.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+    root.scrollTo({ top: Math.max(0, top - root.clientHeight / 2), behavior: "smooth" });
   }, [needleKey, rendered]);
 
   return (

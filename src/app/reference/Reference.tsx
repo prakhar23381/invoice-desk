@@ -14,13 +14,15 @@ import { dateShort, rupees } from "@/ui/format";
 import { dur, ease } from "@/ui/motion";
 import { Page } from "@/ui/Page";
 import styles from "./Reference.module.scss";
+import { InfoTip } from "@/ui/InfoTip";
 
 export function Reference() {
   const { data } = usePoll<ReferenceView>("/api/reference", 30_000);
   return (
     <Page
       title="Reference data"
-      description="The records every invoice is checked against. Billed-so-far counts approved, held and reviewer-approved invoices, so it moves as you run invoices."
+      description="What every invoice is checked against."
+      info="The vendor master, purchase orders and goods receipts for Kestrel Foods. All invented for this demo."
     >
       {!data ? (
         <SkeletonPlaceholder className={styles.skeleton} />
@@ -91,7 +93,10 @@ function PurchaseOrders({ rows }: { rows: ReferenceView["purchaseOrders"] }) {
           <th>Vendor</th>
           <th>Issued</th>
           <th className={styles.r}>Value (ex-GST)</th>
-          <th className={styles.billedCol}>Billed so far</th>
+          <th className={styles.billedCol}>
+            Billed so far
+            <InfoTip>Approved, held and reviewer-approved invoices on this PO, so it moves as you run invoices.</InfoTip>
+          </th>
           <th>Status</th>
         </tr>
       </thead>

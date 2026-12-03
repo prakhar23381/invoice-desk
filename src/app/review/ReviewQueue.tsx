@@ -41,7 +41,8 @@ export function ReviewQueue() {
   return (
     <Page
       title="Review queue"
-      description="Invoices the rules held for a person. Answer the question on each, then approve, reject or link the right PO. A note is required, and the automatic decision stays on record."
+      description="Invoices held for a person to decide."
+      info="Answer the question on each invoice, then approve, reject or link the right PO. A note is required. The automatic decision stays on record next to yours."
     >
       {!data ? (
         <div className={styles.list}>

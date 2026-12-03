@@ -8,6 +8,7 @@ import { dur, ease } from "@/ui/motion";
 import type { RunView } from "@/ui/run-types";
 import { DECISION, StatusIcon } from "@/ui/status";
 import styles from "./RunView.module.scss";
+import { InfoTip } from "@/ui/InfoTip";
 
 const fade = (i: number) => ({
   initial: { opacity: 0, y: 6 },
@@ -20,7 +21,14 @@ export function Outcome({ run, aiExplained }: { run: RunView; aiExplained: boole
     <div className={styles.outcome}>
       {run.summary ? (
         <motion.section className={styles.card} {...fade(0)}>
-          <h3 className={styles.cardTitle}>Summary {aiExplained ? <span className={styles.cardHint}>written by the AI from the rule results</span> : <span className={styles.cardHint}>template (AI explanation unavailable)</span>}</h3>
+          <h3 className={styles.cardTitle}>
+            {aiExplained ? "AI summary" : "Summary"}
+            <InfoTip>
+              {aiExplained
+                ? "Written by the AI from the rule results, after the decision was made. It can't change the decision."
+                : "A plain template: the AI summary wasn't available for this run. The decision is unaffected."}
+            </InfoTip>
+          </h3>
           <p className={styles.summary}>{run.summary}</p>
         </motion.section>
       ) : null}
@@ -30,6 +38,7 @@ export function Outcome({ run, aiExplained }: { run: RunView; aiExplained: boole
           <div className={styles.emailHead}>
             <h3 className={styles.cardTitle}>
               <Email size={16} /> Draft email to the vendor
+              <InfoTip>Copy it and send it from your own mail client. This app doesn&rsquo;t send email.</InfoTip>
             </h3>
             <CopyButton
               iconDescription="Copy email"
@@ -39,7 +48,6 @@ export function Outcome({ run, aiExplained }: { run: RunView; aiExplained: boole
           </div>
           <p className={styles.emailSubject}>Subject: {run.vendorEmail.subject}</p>
           <pre className={styles.emailBody}>{run.vendorEmail.body}</pre>
-          <p className={styles.cardHint}>Copy and send from your mail client; this app doesn&rsquo;t send email.</p>
         </motion.section>
       ) : null}
 

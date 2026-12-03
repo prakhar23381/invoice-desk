@@ -83,13 +83,9 @@ export function AiKeyPrompt() {
         <AiKeyInfo />
       </h2>
       <p className={styles.text}>
-        Without a key of your own, the app falls back to <strong>Google Gemini on the free tier</strong>: free, but it can be slow when Google is
-        busy and stops for the day when the quota runs out. Sample invoices work either way.
+        Without your own key, invoices are read by <strong>Google Gemini on the free tier</strong>: free, but it can be slow or hit its daily limit.
       </p>
-      <p className={styles.text}>
-        For fast, reliable reads of your own invoices, add a Claude or Gemini API key. It&rsquo;s encrypted, kept only in your browser and used just
-        for the runs you start. Tap <strong>ⓘ</strong> for exactly how.
-      </p>
+      <p className={styles.text}>Add a Claude or Gemini key for fast, reliable reads. Sample invoices work either way.</p>
       <AiKeyForm
         compact
         onSaved={(s) => {

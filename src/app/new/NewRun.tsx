@@ -8,7 +8,7 @@ import { FileUploaderDropContainer, InlineLoading, InlineNotification, Tag } fro
 import { DocumentPdf, ArrowRight } from "@carbon/icons-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { startTransition, useState, ViewTransition } from "react";
+import { startTransition, useEffect, useState, ViewTransition } from "react";
 import type { Sample } from "@/server/samples";
 import { api, usePoll } from "@/ui/api";
 import { dur, ease } from "@/ui/motion";
@@ -19,6 +19,7 @@ import { HowItWorks } from "./HowItWorks";
 import styles from "./NewRun.module.scss";
 import { providerName, useAiKeyStatus } from "@/ui/ai-key";
 import Link from "next/link";
+import { InfoTip } from "@/ui/InfoTip";
 
 type RunRow = { id: string; sampleId: string | null; decision: "approve" | "hold" | "reject" | null; status: string };
 
@@ -35,6 +36,11 @@ export function NewRun() {
   const firstRunOf = (sampleId: string) => runsOf(sampleId).at(-1);
 
   const aiKey = useAiKeyStatus();
+
+  // Next keeps this page alive (hidden) after we navigate to the run, and
+  // runs effect clean-ups when it is hidden. Clear "Starting…" then, so the
+  // cards are usable again when the reviewer comes back.
+  useEffect(() => () => setLaunching(null), []);
 
   async function start(body: FormData | { sampleId: string }, key: string, fileName: string) {
     setError(null);
@@ -55,7 +61,8 @@ export function NewRun() {
   return (
     <Page
       title="New run"
-      description="Drop a vendor invoice and watch it go through intake, AI reading, the checks and a decision. Or start with one of the sample invoices."
+      description="Upload an invoice, or try a sample."
+      info="You'll watch it go through every stage live: intake, AI reading, the checks and a decision."
     >
       {error ? (
         <InlineNotification kind="error" title="Couldn't start the run" subtitle={error} onCloseButtonClick={() => setError(null)} lowContrast className={styles.notice} />
@@ -76,22 +83,30 @@ export function NewRun() {
           }}
         />
         {launching === "upload" ? <InlineLoading description="Uploading and starting the run…" className={styles.uploading} /> : null}
-        <p className={styles.sectionHint}>
+        <div className={styles.sectionHint}>
           {aiKey?.provider ? (
             <>
-              Your invoices are read live with your {providerName(aiKey.provider)} key. <Link href="/settings#ai-key">Change it</Link>
+              Read with your {providerName(aiKey.provider)} key · <Link href="/settings#ai-key">Change</Link>
             </>
           ) : (
             <>
-              Your invoices are read by <strong>Google Gemini on the free tier</strong>, which can be slow when busy or stop when the daily quota runs
-              out. For a fast, reliable read, <Link href="/settings#ai-key">add your own Claude or Gemini key</Link>.
+              Read by <strong>Gemini (free tier)</strong> · <Link href="/settings#ai-key">Use your own key</Link>
+              <InfoTip>
+                Free, but it can be slow when Google is busy and stops for the day when the quota runs out. Your own Claude or Gemini key gives a fast,
+                reliable read.
+              </InfoTip>
             </>
           )}
-        </p>
+        </div>
       </section>
 
-      <h2 className={styles.sectionTitle}>Sample invoices</h2>
-      <p className={styles.sectionHint}>Eight invoices from Kestrel Foods&rsquo; vendors. Each one goes through the same nine stages as an upload.</p>
+      <h2 className={styles.sectionTitle}>
+        Sample invoices
+        <InfoTip>
+          Eight invoices from Kestrel Foods&rsquo; vendors, each with a different problem (or none). They go through the same nine stages as an upload;
+          what each one tests is shown after it&rsquo;s run.
+        </InfoTip>
+      </h2>
 
       <div className={styles.grid}>
         {(samples.data?.samples ?? Array.from({ length: 8 }, () => null)).map((s, i) =>

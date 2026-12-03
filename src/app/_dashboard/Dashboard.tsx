@@ -33,6 +33,7 @@ import { Page } from "@/ui/Page";
 import { DecisionLabel } from "@/ui/status";
 import { DecisionsChart } from "./DecisionsChart";
 import styles from "./Dashboard.module.scss";
+import { InfoTip } from "@/ui/InfoTip";
 
 type Decision = "approve" | "hold" | "reject";
 interface RunRow {
@@ -82,7 +83,8 @@ export function Dashboard() {
   return (
     <Page
       title="Dashboard"
-      description="Every invoice Invoice Desk has processed for Kestrel Foods, and how the automatic decisions are going. Figures count invoices run here; the chart also shows imported history."
+      description="How the automatic decisions are going."
+      info="Every invoice Invoice Desk has processed for Kestrel Foods. The six figures count invoices run here, so they start at zero after a reset. The chart and hold reasons also include history imported from before Invoice Desk."
       actions={
         <Button as={Link} href="/new" renderIcon={Add}>
           New run
@@ -90,9 +92,17 @@ export function Dashboard() {
       }
     >
       <section className={styles.kpis} aria-label="Key figures">
-        <Kpi label="Invoices processed" loading={!s} value={s?.processed ?? 0} format={(n) => Math.round(n).toString()} />
+        <Kpi
+          label="Invoices processed"
+          info="Invoices run in Invoice Desk. Imported history isn't counted."
+          loading={!s}
+          value={s?.processed ?? 0}
+          format={(n) => Math.round(n).toString()}
+          hint={s && s.processed === 0 ? "none yet: start one from New run" : undefined}
+        />
         <Kpi
           label="Auto-approved"
+          info="Share of processed invoices the rules approved with no person involved."
           loading={!s}
           value={s?.autoApprovedPct != null ? s.autoApprovedPct * 100 : 0}
           format={(n) => (s?.autoApprovedPct == null ? "—" : `${Math.round(n)}%`)}
@@ -109,14 +119,16 @@ export function Dashboard() {
         />
         <Kpi
           label="Rejected"
+          info="Invoices the rules refused to pay: duplicates, files that aren't invoices or can't be read, or overbilling beyond the limit."
           loading={!s}
           value={s?.rejected.count ?? 0}
           format={(n) => Math.round(n).toString()}
           hint={s ? `${rupeesShort(s.rejected.value)} not paid out` : undefined}
         />
-        <Kpi label="Value processed" loading={!s} value={s?.valueProcessed ?? 0} format={(n) => rupeesShort(n)} />
+        <Kpi label="Value processed" info="Total of every invoice run here, in rupees." loading={!s} value={s?.valueProcessed ?? 0} format={(n) => rupeesShort(n)} />
         <Kpi
-          label="Average time per invoice"
+          label="Avg. time per invoice"
+          info="From upload to decision, including the AI reading."
           loading={!s}
           value={s?.avgDurationMs ?? 0}
           format={(n) => (s?.avgDurationMs == null ? "—" : seconds(n))}
@@ -126,15 +138,18 @@ export function Dashboard() {
 
       <section className={styles.charts}>
         <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Decisions per day</h2>
-          <p className={styles.cardHint}>
-            Automatic decisions, last 14 days{s?.importedRuns ? " · includes imported history" : ""}
-          </p>
+          <h2 className={styles.cardTitle}>
+            Decisions per day
+            <InfoTip>Automatic decisions over the last 14 days. Includes history imported from before Invoice Desk.</InfoTip>
+          </h2>
+          <p className={styles.cardHint}>Last 14 days</p>
           {s ? <DecisionsChart perDay={s.perDay} /> : <SkeletonPlaceholder className={styles.chartSkeleton} />}
         </div>
         <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Why invoices were held</h2>
-          <p className={styles.cardHint}>Reasons across all held invoices{s?.importedRuns ? ", including imported history" : ""}</p>
+          <h2 className={styles.cardTitle}>
+            Why invoices were held
+            <InfoTip>How often each rule sent an invoice to a person, across all held invoices, including imported history.</InfoTip>
+          </h2>
           {s?.holdReasons.length ? (
             <ol className={styles.reasons}>
               {s.holdReasons.map((r, i) => (
@@ -159,7 +174,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <TableContainer title="Runs" description="Newest first. Select a run to see every step." className={styles.table}>
+      <TableContainer title="Runs" description="Select a run to see every step." className={styles.table}>
         <TableToolbar>
           <TableToolbarContent>
             <TableToolbarSearch persistent placeholder="Search vendor, invoice, PO or file" onChange={(e) => setQuery(typeof e === "string" ? e : (e.target as HTMLInputElement).value)} />
@@ -272,11 +287,14 @@ function Kpi({
   value,
   format,
   hint,
+  info,
   loading,
   href,
   tone,
 }: {
   label: string;
+  /** Explanation behind an ⓘ (not on linked tiles: no button inside a link). */
+  info?: string;
   value: number;
   format: (n: number) => string;
   hint?: string;
@@ -286,7 +304,10 @@ function Kpi({
 }) {
   const body = (
     <>
-      <span className={styles.kpiLabel}>{label}</span>
+      <span className={styles.kpiLabel}>
+        {label}
+        {info && !href ? <InfoTip label={`About ${label}`}>{info}</InfoTip> : null}
+      </span>
       <span className={styles.kpiValue}>{loading ? <SkeletonPlaceholder className={styles.kpiSkeleton} /> : <CountUp value={value} format={format} />}</span>
       <span className={styles.kpiHint}>{hint ?? " "}</span>
     </>

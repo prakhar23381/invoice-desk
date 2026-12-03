@@ -28,9 +28,16 @@
   margin-top: $spacing-04;
 }
 
+// One line under the drop zone: which model reads uploads.
+.upload .sectionHint {
+  display: flex;
+  align-items: center;
+  margin: $spacing-04 0 0;
+}
+
 .sectionTitle {
   @include type-style('heading-03');
-  margin-top: $spacing-09;
+  margin: $spacing-09 0 $spacing-05;
 }
 
 .sectionHint {
