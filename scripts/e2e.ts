@@ -481,8 +481,11 @@ async function writeChecks(browser: Browser) {
     await call("/api/settings", { method: "PUT", json: { demo: { useCachedExtraction: want } } });
     const now = await call("/api/settings");
     expect(now.body.demo.useCachedExtraction === want, `switch is ${now.body.demo.useCachedExtraction}, was ${want}`);
-    const left = await call("/api/runs?limit=5");
-    expect(left.body.runs.length === 0, `${left.body.runs.length} runs left`);
+    // Reset reseeds the imported history (source "history") for the dashboard chart;
+    // only runs made in the app should be gone.
+    const left = await call("/api/runs?limit=200");
+    const made = left.body.runs.filter((r: any) => r.source !== "history");
+    expect(made.length === 0, `${made.length} app-made runs left`);
   });
 }
 
