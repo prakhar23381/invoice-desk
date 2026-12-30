@@ -25,7 +25,7 @@ export type SecondReading = z.infer<typeof Answer>;
 
 const SYSTEM = `You copy two identifiers from photos of an Indian supplier's bill: the bill number and the seller's GSTIN.
 The two pages are the two halves of one bill, enlarged, with a small overlap. The photo may be sideways or upside down.
-Copy character by character. Look closely at repeated digits and at 0/O, 1/I, 5/S, 6/8, 2/Z. Never guess or complete a number; use null if you can't read it.
+Copy character by character. A letter inside a run of digits is possible: compare it with the other digits in the same print before deciding. Look closely at repeated digits and at 0/O, 1/I, 5/S, 6/8, 2/Z. Never guess or complete a number; use null if you can't read it.
 Order numbers, customer codes, e-way bill numbers and licence numbers are not the bill number. The buyer's GSTIN is not the seller's.`;
 
 /** The first page as a two-page PDF: its halves, cut across the long side. */

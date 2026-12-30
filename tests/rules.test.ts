@@ -110,6 +110,13 @@ describe("rules beyond the scenarios", () => {
     expect(check(ex, ref).decision.reasons).toContain("DUP_SUSPECT");
   });
 
+  it("holds a number that differs from an earlier one only in lookalike characters", () => {
+    const ex = { ...toExtraction(JSON.parse(readFileSync("fixtures/expected/EC-2.json", "utf8")).groundTruth), invoiceNumber: "ACM-2O26-542" };
+    const { decision } = check(ex, ref);
+    expect(decision).toMatchObject({ decision: "hold" });
+    expect(decision.reasons).toContain("DUP_SUSPECT");
+  });
+
   it("holds a future-dated invoice", () => {
     const ex = { ...hp1(), invoiceDate: "2027-01-15" };
     expect(check(ex, ref).decision.reasons).toContain("DATE_INVALID");

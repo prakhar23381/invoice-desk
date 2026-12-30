@@ -21,6 +21,7 @@ export const ExtractedLine = z.object({
     .nullable()
     .describe("Quantity charged for, in the unit the rate is for. If the rate is per piece and the bill prints cases and pieces, this is the number of pieces. 0 if the whole line is free"),
   unit: z.string().nullable(),
+  unitsPerPack: z.number().nullable().describe("Pieces in one case, box or dozen, when the bill prints it (UPC, Pack, 1x12) or the rate is per dozen (12). null if not printed"),
   freeQty: z.number().nullable().describe("Free quantity (Free, Sch Qty column), or the quantity of a line given free with amount 0. null if none"),
   rate: money.nullable().describe("Unit price exactly as printed, before GST. If the bill prints both a rate including GST and one excluding it, use the one excluding it. Never the MRP"),
   rateIncludesTax: z.boolean().describe("true only when the rate you returned includes GST because no rate before GST is printed, while the line's amount is before GST"),
@@ -55,7 +56,11 @@ export const Extraction = z.object({
   pricesIncludeTax: z.boolean().describe("true only if the line amounts you returned include GST. false when a taxable amount is printed for each line"),
   isPartOfLongerBill: z
     .boolean()
-    .describe("true if pages are missing: the lines start or stop partway, a 'Continued', 'Carried forward' or 'Page 2 of 3' mark shows other pages that are not here, or a page has totals without its lines"),
+    .describe("true only if some of the bill's lines or its totals are on pages that are not here: the lines start or stop partway, 'Continued' or 'Carried forward' with nothing after it, or totals without their lines. false if all lines and the total are here, even if it says Page 1 of 2"),
+  changedByHand: z
+    .string()
+    .nullable()
+    .describe("Lines or numbers crossed out, overwritten or corrected by hand, in one short sentence (e.g. 'Line 3 crossed out; total rewritten as 850'). null if none. Ticks, signatures, stamps, dates and the customer's own sums beside the bill don't count"),
 
   lines: z.array(ExtractedLine),
 
@@ -66,6 +71,9 @@ export const Extraction = z.object({
   taxes: z
     .array(z.object({ label: z.string().describe("e.g. CGST, SGST, IGST"), rate: z.number().nullable(), amount: money }))
     .describe("Each tax amount printed on the invoice"),
+  afterTaxDeduction: money
+    .nullable()
+    .describe("Money taken off after GST: credit note, wallet balance, damage or display claim. Rupees, positive. null if none. Not round-off"),
   taxTotal: money.nullable().describe("Total tax as printed, or the sum of the printed tax amounts"),
   total: money.nullable().describe("Grand total payable as printed"),
 
@@ -116,12 +124,12 @@ Transcribe; never correct.
 - Amounts are plain numbers: "1,59,300.00" → 159300.
 - Dates as YYYY-MM-DD. Indian invoices write dates day first: 05/11/2026 is 5 November 2026.
 - The pages may be phone photos: sideways, creased or stamped, and one bill can run over several pages. Read all lines across the pages, and the totals from the last page. Don't count "carried forward" amounts as lines.
-- Ignore pen ticks. If a line or number is crossed out or changed by hand, return what is printed and describe the mark in readingNotes.
+- Ignore pen ticks. If a line or number is crossed out or changed by hand, return what is printed and describe the mark in changedByHand.
 - Use null for anything not printed. Do not infer a PO number, due date or bank details that are not on the page.
 - Bills often print several rate and amount columns. Match numbers to their column headings and prefer the ones before GST: "RATE (Excl. GST)" over "RATE (Including GST)", "Taxable Amt" or "Gross Amt" over an "Amount" or "Net Value" that has GST added.
 - pricesIncludeTax is true only when the line amounts you return have GST in them.
 - Return every line, including free items, and never return a tax summary or HSN summary row as a line.
-- Copy the bill number and GSTIN character by character, taking care with repeated digits.
+- Copy the bill number and GSTIN character by character, taking care with repeated digits and with letters that look like digits (I and 1, O and 0).
 
 Sources: for each key field, copy the printed line it came from, label included (e.g. "Invoice No.: ACM/2026/0587", "Grand Total ₹1,59,300.00"). Keep it short; null when the field is not printed.
 

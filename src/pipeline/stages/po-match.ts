@@ -8,6 +8,7 @@
  * 3. Validate against the PO: status, currency, dates, line prices (2-way),
  *    quantities received (3-way, goods only), and total billed so far.
  */
+import { lookalikeKey } from "../../lib/invoice-number";
 import { round2, rupees } from "../../lib/money";
 import type { RuleSettings } from "../../lib/settings";
 import { hasLineDiscount } from "../discount";
@@ -68,6 +69,9 @@ export function poMatch(ctx: Ctx): StageResult<PoMatchOutput> {
     );
   } else {
     const window = settings.duplicateWindowDays * DAY_MS;
+    const lookalike = ex.invoiceNumber
+      ? vendorHistory.find((i) => i.invoiceNumber && lookalikeKey(i.invoiceNumber) === lookalikeKey(ex.invoiceNumber!))
+      : undefined;
     const similar = vendorHistory.find(
       (i) =>
         i.total !== null &&
@@ -77,9 +81,17 @@ export function poMatch(ctx: Ctx): StageResult<PoMatchOutput> {
         invDate &&
         Math.abs(i.invoiceDate.getTime() - invDate.getTime()) <= window,
     );
-    if (similar) out.duplicateOf = { id: similar.id, invoiceNumber: similar.invoiceNumber };
+    const suspect = lookalike ?? similar;
+    if (suspect) out.duplicateOf = { id: suspect.id, invoiceNumber: suspect.invoiceNumber };
     rules.push(
-      similar
+      lookalike
+        ? broken(
+            "DUP_SUSPECT",
+            "hold",
+            `${ex.invoiceNumber} differs from ${lookalike.invoiceNumber}, an earlier invoice from ${vendor.name}, only in characters that are easily misread. Check it isn't the same bill.`,
+            { priorInvoiceId: lookalike.id, priorNumber: lookalike.invoiceNumber },
+          )
+        : similar
         ? broken(
             "DUP_SUSPECT",
             "hold",

@@ -1,6 +1,7 @@
 /** Stage 3 — Extract: the model reads the invoice into structured fields. */
 import { generateJson } from "../../lib/llm";
 import { EXTRACTION_PROMPT, EXTRACTION_SYSTEM, Extraction } from "../extraction";
+import { settle } from "../settle";
 import type { ExtractionCache } from "../types";
 import { broken, type StageResult } from "./common";
 import { pickGstin, secondLook } from "./second-look";
@@ -47,6 +48,7 @@ export async function extract(
         warnings.push(`The bill number could not be read a second time (${err instanceof Error ? err.message : String(err)})`);
       }
     }
+    extraction = settle(extraction);
     await opts.cache?.set(fileHash, extraction);
   }
 

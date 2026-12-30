@@ -60,6 +60,7 @@ export const isService = (hsn: string | null | undefined) => !!hsn && hsn.starts
 
 /** Invoice unit price after the line discount and without GST, for comparing with the PO (PO prices are net of tax). */
 export function netRate(line: ExtractedLine, poLine: PoLineRec | undefined, pricesIncludeTax: boolean): number | null {
+  if (line.amount === 0) return null; // free goods: nothing is charged, whatever rate is printed
   const paid = effectiveRate(line);
   if (paid === null) return null;
   if (!pricesIncludeTax || line.rateIncludesTax) return paid; // the latter already has GST taken out

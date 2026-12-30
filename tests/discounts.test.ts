@@ -9,7 +9,7 @@ import { selfCheck } from "../src/pipeline/stages/self-check";
 import { toExtraction } from "./helpers";
 
 const line = (o: Partial<ExtractedLine>): ExtractedLine => ({
-  description: "Item", hsn: null, qty: 10, unit: "pcs", rate: 100, freeQty: null, rateIncludesTax: false, discountPct: null, discount: null, secondDiscountPct: null, amount: 1000, taxRate: 5, ...o,
+  description: "Item", hsn: null, qty: 10, unit: "pcs", rate: 100, unitsPerPack: null, freeQty: null, rateIncludesTax: false, discountPct: null, discount: null, secondDiscountPct: null, amount: 1000, taxRate: 5, ...o,
 });
 const bill = (o: Partial<Extraction>): Extraction => ({
   ...toExtraction({

@@ -58,6 +58,7 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
   let notYetTakenOff = 0;
   ex.lines.forEach((l, i) => {
     if (l.qty === null || l.rate === null || l.amount === null) return;
+    if (l.amount === 0) return; // free goods, often printed with their normal rate
     const expected = lineNet(l)!;
     const slack = Math.max(tol, roundingSlack(l));
     if (Math.abs(expected - l.amount) <= slack) return;
@@ -92,20 +93,34 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
   if (partial) {
     // nothing to compare
   } else if (ex.pricesIncludeTax) {
-    if (ex.total !== null && off(linesNet, ex.total))
+    if (ex.total !== null && off(linesNet - (ex.afterTaxDeduction ?? 0), ex.total))
       problems.push(`Line amounts add up to ${rupees(linesSum)}${less ? `;${less} that is ${rupees(linesNet)}` : ""}, but the total (tax included) is ${rupees(ex.total)}`);
   } else if (ex.subtotal !== null && off(linesSum, ex.subtotal) && off(linesNet, ex.subtotal)) {
     problems.push(`Line amounts add up to ${rupees(linesSum)}${less ? `;${less} that is ${rupees(linesNet)}` : ""}, but the subtotal is ${rupees(ex.subtotal)}`);
   }
-  if (ex.subtotal !== null && subtotalNet !== null && taxTotal !== null && ex.total !== null && off(subtotalNet + taxTotal, ex.total))
+  const deduction = ex.afterTaxDeduction ?? 0;
+  if (ex.subtotal !== null && subtotalNet !== null && taxTotal !== null && ex.total !== null && off(subtotalNet + taxTotal - deduction, ex.total))
     problems.push(
-      `Subtotal ${rupees(ex.subtotal)}${subtotalNet !== ex.subtotal ? less : ""} + tax ${rupees(taxTotal)} = ${rupees(round2(subtotalNet + taxTotal))}, but the total is ${rupees(ex.total)}`,
+      `Subtotal ${rupees(ex.subtotal)}${subtotalNet !== ex.subtotal ? less : ""} + tax ${rupees(taxTotal)}${deduction ? ` less ${rupees(deduction)}` : ""} = ${rupees(round2(subtotalNet + taxTotal - deduction))}, but the total is ${rupees(ex.total)}`,
     );
 
   rules.push(
     problems.length
       ? broken("MATH_MISMATCH", "hold", problems.join(". ") + ".", { problems, linesSum, discount, subtotal: ex.subtotal, taxTotal, total: ex.total })
       : pass("MATH_MISMATCH", "Line amounts, subtotal, tax and total add up.", { linesSum, total: ex.total }),
+  );
+
+  // Lines that quantity × rate can't vouch for: a misread quantity there would go unnoticed
+  const unchecked = ex.lines.flatMap((l, i) => (l.amount && (l.qty === null || l.rate === null) ? [`line ${i + 1} (${l.description})`] : []));
+  rules.push(
+    unchecked.length
+      ? broken("LINE_UNCHECKED", "hold", `No quantity or rate was read for ${unchecked.slice(0, 3).join(", ")}${unchecked.length > 3 ? ` and ${unchecked.length - 3} more` : ""}, so the amount can't be checked. Compare with the bill.`)
+      : pass("LINE_UNCHECKED", "Every line has a quantity and a rate."),
+  );
+  rules.push(
+    ex.changedByHand
+      ? broken("CHANGED_BY_HAND", "hold", `The bill was changed by hand: ${ex.changedByHand} The printed amounts may no longer be what is owed.`)
+      : pass("CHANGED_BY_HAND", "No lines or numbers changed by hand."),
   );
 
   // Second reading of the identifiers, on scans and photos
@@ -160,7 +175,7 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
 
   // Net subtotal for PO checks
   let netSubtotal = subtotalNet;
-  if (netSubtotal === null && ex.total !== null && taxTotal !== null) netSubtotal = round2(ex.total - taxTotal);
+  if (netSubtotal === null && ex.total !== null && taxTotal !== null) netSubtotal = round2(ex.total + deduction - taxTotal);
   if (netSubtotal === null && !ex.pricesIncludeTax && ex.lines.length) netSubtotal = linesNet;
 
   const invoiceNumberNorm = ex.invoiceNumber ? normaliseInvoiceNumber(ex.invoiceNumber) : null;
