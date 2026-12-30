@@ -12,10 +12,12 @@ const LEGAL_SUFFIXES = new Set(["pvt", "private", "ltd", "limited", "llp", "co",
 
 export function tokens(s: string, drop: Set<string> = STOPWORDS): string[] {
   return s
+    .normalize("NFC")
+    .replace(/[\u200c\u200d]/g, "") // invisible joiners in Indian scripts
     .toLowerCase()
     .replace(/(\d)([a-z])/g, "$1 $2")
     .replace(/([a-z])(\d)/g, "$1 $2")
-    .split(/[^a-z0-9]+/)
+    .split(/[^\p{L}\p{M}\p{N}]+/u) // any script: names may be in Hindi, Kannada, ...
     .filter((t) => t && !drop.has(t));
 }
 

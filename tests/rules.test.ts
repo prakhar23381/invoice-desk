@@ -61,6 +61,22 @@ describe("rules beyond the scenarios", () => {
     expect(check(ex, ref).decision).toMatchObject({ decision: "reject", reasons: ["VENDOR_UNKNOWN"] });
   });
 
+  it.each([
+    ["Hindi", "भारत मार्केटिंग", "भारत मार्केटिंग"],
+    ["Kannada", "ಶ್ರೀ ಸಪ್ಲೈಯರ್ಸ್", "ಶ್ರೀ ಸಪ್ಲೈಯರ್ಸ್"],
+    ["Hindi with an English version added", "भारत ट्रेडर्स (Bharat Traders)", "भारत ट्रेडर्स"],
+  ])("matches a vendor name in %s when the GSTIN is misread", (_n, read, onFile) => {
+    const vendor = { ...ref.vendors[0], name: onFile, aliases: [] };
+    const ex = { ...hp1(), vendorName: read, vendorGstin: "09GLBFG1776Q120" };
+    expect(vendorMatch(ex, { ...ref, vendors: [vendor] }).output).toMatchObject({ method: "name" });
+  });
+
+  it("doesn't match a different vendor name in Hindi", () => {
+    const vendor = { ...ref.vendors[0], name: "गणेश स्टोर्स", aliases: [] };
+    const ex = { ...hp1(), vendorName: "भारत मार्केटिंग", vendorGstin: null };
+    expect(vendorMatch(ex, { ...ref, vendors: [vendor] }).output.vendor).toBeNull();
+  });
+
   it("rejects an invoice against a closed PO", () => {
     const ex = { ...hp1(), vendorName: "Horizon IT Services Pvt Ltd", vendorGstin: ref.vendors.find((v) => v.id === "horizon")!.taxId, poReference: "PO-2026-0301", invoiceNumber: "HZN/0999" };
     expect(check(ex, ref).decision.reasons).toContain("PO_CLOSED");
