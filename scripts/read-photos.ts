@@ -1,6 +1,8 @@
 /**
  * Reads a folder of real bill photos and checks whether each reading adds up,
- * which needs no answer key. Each photo is treated as one bill.
+ * which needs no answer key. Each photo is treated as one bill, unless the
+ * results folder has a groups.json that puts pages together, in order:
+ *   { "bill-1": ["page1.jpg", "page2.jpg"], ... }
  *
  *   pnpm tsx scripts/read-photos.ts <photo folder> <results folder> [how many at once]
  *
@@ -22,9 +24,15 @@ const [P, O, par] = process.argv.slice(2);
 if (!P || !O) throw new Error("Usage: pnpm tsx scripts/read-photos.ts <photo folder> <results folder> [how many at once]");
 process.env.LLM_PROVIDER ??= "claude-cli";
 mkdirSync(O + "/read", { recursive: true });
-const photos = readdirSync(P)
-  .filter((f) => /\.jpe?g$/i.test(f))
-  .sort();
+const groups: Record<string, string[]> = existsSync(`${O}/groups.json`)
+  ? JSON.parse(readFileSync(`${O}/groups.json`, "utf8"))
+  : Object.fromEntries(
+      readdirSync(P)
+        .filter((f) => /\.jpe?g$/i.test(f))
+        .map((f) => [f, [f]]),
+    );
+/** One name per bill. */
+const photos = Object.keys(groups).sort();
 const todo = photos.filter((f) => !existsSync(`${O}/read/${f}.json`));
 // Long numbers (phones, bank accounts) are masked before anything is saved.
 const maskText = (s: string) => s.replace(/\d(?:[ -]?\d){8,}/g, (m) => "•".repeat(m.length - 3) + m.slice(-3));
@@ -39,8 +47,8 @@ async function main() {
         const f = todo.shift()!,
           t = Date.now();
         try {
-          const pdf = await photosToPdf([{ file: readFileSync(`${P}/${f}`), name: f }]);
-          const r = await extract(pdf, "");
+          const pdf = await photosToPdf(groups[f].map((name) => ({ file: readFileSync(`${P}/${name}`), name })));
+          const r = await extract(pdf, "", { lookTwice: true });
           const e = r.output;
           e.bankAccount = mask(e.bankAccount);
           e.vendorAddress = null;
@@ -67,9 +75,14 @@ async function main() {
           .map(([k]) => k);
       // "Checkable" means there were enough printed numbers for the arithmetic check to mean something.
       const lines = ex.lines.filter((l) => l.qty != null && l.rate != null && l.amount != null).length;
-      const checkable = ex.lines.length > 0 && lines === ex.lines.length && ex.subtotal != null && ex.taxTotal != null && ex.total != null;
+      const checkable =
+        !ex.isPartOfLongerBill && ex.lines.length > 0 && lines === ex.lines.length && ex.subtotal != null && ex.taxTotal != null && ex.total != null;
       return {
-        photo: f,
+        bill: f,
+        pages: groups[f].length,
+        partial: ex.isPartOfLongerBill,
+        numberUnclear: c.rules!.some((r) => r.code === "ID_UNCERTAIN" && r.action !== "none"),
+        secondReading: !!ex.secondReading,
         isInvoice: ex.isInvoice,
         type: ex.documentType,
         lines: ex.lines.length,
@@ -91,6 +104,9 @@ async function main() {
   console.log({
     read: rows.length,
     of: photos.length,
+    partial: n((r) => r.partial),
+    numberUnclear: n((r) => r.numberUnclear),
+    noSecondReading: n((r) => !r.secondReading),
     notInvoice: n((r) => !r.isInvoice),
     checkable: n((r) => r.isInvoice && r.checkable),
     checkableAndAddsUp: n((r) => r.isInvoice && r.checkable && r.addsUp),

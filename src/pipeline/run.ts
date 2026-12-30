@@ -108,7 +108,7 @@ export async function runPipeline(
 
   let ex: Extraction | null = null;
   if (pdfStep.output.readable) {
-    const exStep = await step("extract", () => extract(input.file, fileHash, { cache: deps.cache, forceFresh: deps.forceFresh }));
+    const exStep = await step("extract", () => extract(input.file, fileHash, { cache: deps.cache, forceFresh: deps.forceFresh, lookTwice: pdfStep.output.kind === "scanned" }));
     ex = exStep.output;
   } else {
     await skip("extract", "Skipped: the PDF could not be opened");

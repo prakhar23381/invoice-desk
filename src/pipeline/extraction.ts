@@ -16,12 +16,20 @@ const money = z.number().describe("Plain number in rupees, no symbols or separat
 export const ExtractedLine = z.object({
   description: z.string(),
   hsn: z.string().nullable().describe("HSN or SAC code if printed"),
-  qty: z.number().nullable(),
+  qty: z
+    .number()
+    .nullable()
+    .describe("Quantity charged for, in the unit the rate is for. If the rate is per piece and the bill prints cases and pieces, this is the number of pieces. 0 if the whole line is free"),
   unit: z.string().nullable(),
-  rate: money.nullable().describe("Unit price exactly as printed"),
-  discountPct: z.number().nullable().describe("Discount % on this line if exactly one is printed, e.g. 10. null if none, or if there are several"),
-  discount: money.nullable().describe("Total discount on this line in rupees if printed (add up trade, scheme and cash discount columns). null if none"),
-  amount: money.nullable().describe("Line amount exactly as printed, even if it looks wrong"),
+  freeQty: z.number().nullable().describe("Free quantity (Free, Sch Qty column), or the quantity of a line given free with amount 0. null if none"),
+  rate: money.nullable().describe("Unit price exactly as printed, before GST. If the bill prints both a rate including GST and one excluding it, use the one excluding it. Never the MRP"),
+  rateIncludesTax: z.boolean().describe("true only when the rate you returned includes GST because no rate before GST is printed, while the line's amount is before GST"),
+  discountPct: z.number().nullable().describe("First discount % on this line, e.g. 10. null if none"),
+  discount: money.nullable().describe("Discount on this line in rupees if printed. Add up trade, scheme and cash discount columns that are in rupees. null if none"),
+  secondDiscountPct: z.number().nullable().describe("A further discount printed only as a %, taken off after the first one (often cash discount). null if none, or if its rupee amount is already in discount"),
+  amount: money
+    .nullable()
+    .describe("Line amount after discounts and before GST (Taxable Amt, Net Amount), exactly as printed even if it looks wrong. If the only amount printed includes GST, return that and set pricesIncludeTax"),
   taxRate: z.number().nullable().describe("GST % for this line if printed, e.g. 18"),
 });
 export type ExtractedLine = z.infer<typeof ExtractedLine>;
@@ -44,7 +52,10 @@ export const Extraction = z.object({
     .nullable()
     .describe("Buyer's purchase order / order reference exactly as printed (e.g. 'PO-2026-0412', 'Order Ref 2026/0430'); null if none"),
   currency: z.string().describe("ISO code, INR if amounts are in rupees"),
-  pricesIncludeTax: z.boolean().describe("true if the invoice says rates are inclusive of GST/tax"),
+  pricesIncludeTax: z.boolean().describe("true only if the line amounts you returned include GST. false when a taxable amount is printed for each line"),
+  isPartOfLongerBill: z
+    .boolean()
+    .describe("true if pages are missing: the lines start or stop partway, a 'Continued', 'Carried forward' or 'Page 2 of 3' mark shows other pages that are not here, or a page has totals without its lines"),
 
   lines: z.array(ExtractedLine),
 
@@ -91,7 +102,10 @@ export const Extraction = z.object({
     .array(z.string())
     .describe("Short notes on anything hard to read, handwritten, overwritten or ambiguous. Empty if none."),
 });
-export type Extraction = z.infer<typeof Extraction>;
+export type Extraction = z.infer<typeof Extraction> & {
+  /** Second reading of the bill number and GSTIN, made only for scans and photos (see stages/second-look.ts). */
+  secondReading?: { invoiceNumber: string | null; vendorGstin: string | null };
+};
 
 export const EXTRACTION_SYSTEM = `You read supplier invoices for the accounts-payable team of Kestrel Foods Pvt Ltd (the buyer), a food manufacturer in Bengaluru, India.
 
@@ -104,7 +118,10 @@ Transcribe; never correct.
 - The pages may be phone photos: sideways, creased or stamped, and one bill can run over several pages. Read all lines across the pages, and the totals from the last page. Don't count "carried forward" amounts as lines.
 - Ignore pen ticks. If a line or number is crossed out or changed by hand, return what is printed and describe the mark in readingNotes.
 - Use null for anything not printed. Do not infer a PO number, due date or bank details that are not on the page.
-- pricesIncludeTax is true only when the invoice says rates or prices are inclusive of GST/tax.
+- Bills often print several rate and amount columns. Match numbers to their column headings and prefer the ones before GST: "RATE (Excl. GST)" over "RATE (Including GST)", "Taxable Amt" or "Gross Amt" over an "Amount" or "Net Value" that has GST added.
+- pricesIncludeTax is true only when the line amounts you return have GST in them.
+- Return every line, including free items, and never return a tax summary or HSN summary row as a line.
+- Copy the bill number and GSTIN character by character, taking care with repeated digits.
 
 Sources: for each key field, copy the printed line it came from, label included (e.g. "Invoice No.: ACM/2026/0587", "Grand Total ₹1,59,300.00"). Keep it short; null when the field is not printed.
 

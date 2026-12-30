@@ -62,7 +62,7 @@ export const isService = (hsn: string | null | undefined) => !!hsn && hsn.starts
 export function netRate(line: ExtractedLine, poLine: PoLineRec | undefined, pricesIncludeTax: boolean): number | null {
   const paid = effectiveRate(line);
   if (paid === null) return null;
-  if (!pricesIncludeTax) return paid;
+  if (!pricesIncludeTax || line.rateIncludesTax) return paid; // the latter already has GST taken out
   const taxRate = line.taxRate ?? poLine?.taxRate ?? 0;
   return paid / (1 + taxRate / 100);
 }

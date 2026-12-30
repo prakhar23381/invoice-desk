@@ -6,7 +6,7 @@ import { validateGstin } from "../../lib/gstin";
 import { normaliseInvoiceNumber } from "../../lib/invoice-number";
 import { round2, rupees } from "../../lib/money";
 import type { RuleSettings } from "../../lib/settings";
-import { hasLineDiscount, lineNet } from "../discount";
+import { hasLineDiscount, lineGross, lineNet, roundingSlack } from "../discount";
 import type { Extraction } from "../extraction";
 import type { RuleOutcome } from "../types";
 import { DAY_MS, broken, fmtDate, parseIsoDate, pass, statusFor, type StageResult } from "./common";
@@ -29,6 +29,12 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
   const off = (a: number, b: number) => Math.abs(a - b) > tol;
 
   // Missing fields
+  const partial = !!ex.isPartOfLongerBill;
+  rules.push(
+    partial
+      ? broken("PAGES_MISSING", "hold", "This looks like only some pages of a longer bill. Upload all its pages together.")
+      : pass("PAGES_MISSING", "The bill looks complete."),
+  );
   const missing = [
     !ex.vendorName && "vendor name",
     !ex.invoiceNumber && "invoice number",
@@ -39,7 +45,7 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
     missing.length
       ? broken(
           "MISSING_FIELD",
-          ex.total === null ? "reject" : "hold",
+          ex.total === null && !partial ? "reject" : "hold",
           `The invoice has no ${missing.join(", ")}.`,
           { missing },
         )
@@ -53,8 +59,9 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
   ex.lines.forEach((l, i) => {
     if (l.qty === null || l.rate === null || l.amount === null) return;
     const expected = lineNet(l)!;
-    if (!off(expected, l.amount)) return;
-    if (hasLineDiscount(l) && !off(l.qty * l.rate, l.amount)) {
+    const slack = Math.max(tol, roundingSlack(l));
+    if (Math.abs(expected - l.amount) <= slack) return;
+    if (hasLineDiscount(l) && !l.rateIncludesTax && Math.abs(lineGross(l)! - l.amount) <= slack) {
       notYetTakenOff = round2(notYetTakenOff + l.amount - expected);
       return;
     }
@@ -81,7 +88,10 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
     if (!afterDiscount && (beforeDiscount || onlyFitsBefore)) subtotalNet = round2(ex.subtotal - discount);
   }
 
-  if (ex.pricesIncludeTax) {
+  // With pages missing, the lines can't be expected to add up to the totals.
+  if (partial) {
+    // nothing to compare
+  } else if (ex.pricesIncludeTax) {
     if (ex.total !== null && off(linesNet, ex.total))
       problems.push(`Line amounts add up to ${rupees(linesSum)}${less ? `;${less} that is ${rupees(linesNet)}` : ""}, but the total (tax included) is ${rupees(ex.total)}`);
   } else if (ex.subtotal !== null && off(linesSum, ex.subtotal) && off(linesNet, ex.subtotal)) {
@@ -97,6 +107,21 @@ export function selfCheck(ex: Extraction, settings: RuleSettings, now: Date): St
       ? broken("MATH_MISMATCH", "hold", problems.join(". ") + ".", { problems, linesSum, discount, subtotal: ex.subtotal, taxTotal, total: ex.total })
       : pass("MATH_MISMATCH", "Line amounts, subtotal, tax and total add up.", { linesSum, total: ex.total }),
   );
+
+  // Second reading of the identifiers, on scans and photos
+  if (ex.secondReading) {
+    const same = (a: string, b: string) => normaliseInvoiceNumber(a) === normaliseInvoiceNumber(b);
+    const second = ex.secondReading;
+    const unclear = [
+      ex.invoiceNumber && second.invoiceNumber && !same(ex.invoiceNumber, second.invoiceNumber) && `the bill number as ${ex.invoiceNumber} and as ${second.invoiceNumber}`,
+      ex.vendorGstin && second.vendorGstin && !validateGstin(ex.vendorGstin).valid && ex.vendorGstin !== second.vendorGstin && `the GSTIN as ${ex.vendorGstin} and as ${second.vendorGstin}`,
+    ].filter(Boolean) as string[];
+    rules.push(
+      unclear.length
+        ? broken("ID_UNCERTAIN", "hold", `Two readings differ: ${unclear.join("; ")}. Check the bill.`, { second })
+        : pass("ID_UNCERTAIN", "Two readings of the bill number and GSTIN agree."),
+    );
+  }
 
   // Confidence
   const low = KEY_CONFIDENCE.filter((k) => ex.confidence[k] === "low");

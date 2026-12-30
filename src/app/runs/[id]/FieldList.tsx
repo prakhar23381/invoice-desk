@@ -95,8 +95,11 @@ export function FieldList({ ex, onHover }: { ex: Extraction; onHover: (needles: 
                 <td>
                   {l.description}
                   {l.hsn ? <span className={styles.hsn}> · HSN/SAC {l.hsn}</span> : null}
+                  {l.freeQty ? <span className={styles.hsn}> · {l.freeQty} free</span> : null}
                   {l.discount || l.discountPct ? (
-                    <span className={styles.hsn}> · less {l.discount ? rupees(l.discount, { decimals: true }) : `${l.discountPct}%`} discount</span>
+                    <span className={styles.hsn}> · less {l.discount ? rupees(l.discount, { decimals: true }) : `${l.discountPct}%`}
+                      {l.secondDiscountPct ? ` and ${l.secondDiscountPct}%` : ""} discount
+                    </span>
                   ) : null}
                 </td>
                 <td className={`${styles.r} num`}>
