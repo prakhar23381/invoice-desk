@@ -4,7 +4,7 @@
  * per-piece rate, or a rate per dozen beside pieces, and the model may return
  * them as printed.
  *
- * A line is changed only when it doesn't work out as read and exactly one
+ * A line is changed only when it doesn't work out as read and a
  * printed fact (pack size or GST %) makes it equal the printed amount. Each
  * change is written in the reading notes. Printed amounts are never changed.
  */
@@ -28,10 +28,15 @@ export function settleLine(l: ExtractedLine): { line: ExtractedLine; note?: stri
     options.push({ line: { ...l, qty: round2(l.qty * pack), unit: "pcs" }, note: `${l.qty} packs of ${pack} counted as ${round2(l.qty * pack)} pieces` });
     options.push({ line: { ...l, rate: l.rate / pack }, note: `rate of ${rupees(l.rate)} taken as the price of ${pack}` });
   }
+  // Some bills take the rupee discount off after removing GST from the rate, others before.
+  if (l.taxRate && l.discount)
+    options.push({ line: { ...l, rate: l.rate / (1 + l.taxRate / 100), rateIncludesTax: false }, note: `rate of ${rupees(l.rate)} includes ${l.taxRate}% GST, the discount doesn't` });
   if (l.taxRate && !l.rateIncludesTax) options.push({ line: { ...l, rateIncludesTax: true }, note: `rate of ${rupees(l.rate)} includes ${l.taxRate}% GST` });
 
-  const working = options.filter((o) => fits(o.line));
-  return working.length === 1 ? working[0] : { line: l };
+  // On small discounts both GST readings can fit within the tolerance; the closer one is right.
+  const gap = (o: { line: ExtractedLine }) => Math.abs(lineNet(o.line)! - l.amount!);
+  const [best] = options.filter((o) => fits(o.line)).sort((a, b) => gap(a) - gap(b));
+  return best ?? { line: l };
 }
 
 export function settle(ex: Extraction): Extraction {

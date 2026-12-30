@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 
 /**
- * Model for every Claude call in the pipeline. Haiku 5.5 is the cheapest
- * current model (PLAN §12, 29 Nov); override with CLAUDE_MODEL.
+ * Model for every Claude call in the pipeline; override with CLAUDE_MODEL.
+ * Sonnet 5.6 since 30 Dec: on 117 real bills it needed a person for 42, Haiku
+ * 5.5 for 95, and it misread far fewer bill numbers.
  */
-export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
+export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-6";
 
 /** Server-side refusal fallback exists for Opus / Sonnet / Fable, not Haiku 5.5. */
 export const supportsServerFallback = (model: string) => /opus|sonnet|fable/.test(model);

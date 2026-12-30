@@ -28,7 +28,7 @@ pnpm dev                     # http://localhost:3000
 | `LLM_PROVIDER` | Needs | Notes |
 |---|---|---|
 | `gemini` *(default)* | `GEMINI_API_KEY` | Free tier. Works through `GEMINI_MODELS` in order and moves to the next model when one is overloaded |
-| `claude` | `ANTHROPIC_API_KEY` | `CLAUDE_MODEL`, default `claude-haiku-5-5` |
+| `claude` | `ANTHROPIC_API_KEY` | `CLAUDE_MODEL`, default `claude-sonnet-5-6` |
 | `grok` | `XAI_API_KEY` | `GROK_MODEL`, default `grok-4.6`. Pages are sent as PNG images, since xAI takes no PDFs |
 | `claude-cli` | the signed-in `claude` CLI | Local only (refuses to run on Vercel). `CLAUDE_CLI_PATH` overrides the binary |
 

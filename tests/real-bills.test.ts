@@ -53,6 +53,11 @@ describe("line layouts on real bills", () => {
 });
 
 describe("cases, dozens and unmarked GST", () => {
+  it("settles a rate with GST and a discount without it", () => {
+    const { line: settled } = settleLine(line({ qty: 1, rate: 218.2, taxRate: 18, rateIncludesTax: true, discount: 11.1, amount: 173.81 }));
+    expect(settled).toMatchObject({ rateIncludesTax: false, discount: 11.1 });
+    expect(settled.rate).toBeCloseTo(184.92, 2);
+  });
   it.each([
     ["cases at a per-piece rate", { qty: 5, unitsPerPack: 12, rate: 103.34, amount: 6200.4 }, { qty: 60, rate: 103.34 }],
     ["pieces at a per-dozen rate", { qty: 24, unitsPerPack: 12, rate: 120, amount: 240 }, { qty: 24, rate: 10 }],
@@ -62,6 +67,10 @@ describe("cases, dozens and unmarked GST", () => {
     expect(settled).toMatchObject(expected);
     expect(note).toBeTruthy();
     expect(check(bill([settled])).output.mathProblems).toEqual([]);
+  });
+  it("takes the closer explanation when a small discount lets both fit", () => {
+    const { line: settled } = settleLine(line({ qty: 1, rate: 118, taxRate: 18, discount: 2, amount: 98 }));
+    expect(settled.rate).toBeCloseTo(100, 2);
   });
   it("leaves a line alone when it works as read, or when nothing explains it", () => {
     const right = line({ qty: 2, unitsPerPack: 12, rate: 50, amount: 100 });
@@ -109,7 +118,7 @@ describe("second reading of the bill number and GSTIN", () => {
   it("prefers the GSTIN whose check character is right", () => {
     expect(pickGstin("29AAGCB7383J1Z5", "29AAGCB7383J1Z4")).toBe("29AAGCB7383J1Z4");
     expect(pickGstin("29AAGCB7383J1Z4", "29AAGCB7383J1Z5")).toBe("29AAGCB7383J1Z4");
-    expect(pickGstin(null, "X")).toBe("X");
+    expect(pickGstin(null, "29AAGCB7383J1Z4")).toBeNull();
   });
   it("cuts the page into two overlapping halves", async () => {
     const file = await sharp({ create: { width: 900, height: 1200, channels: 3, background: "#ddd" } }).jpeg().toBuffer();

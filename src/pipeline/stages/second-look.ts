@@ -55,8 +55,12 @@ export async function secondLook(pdf: Buffer) {
   return generateJson({ system: SYSTEM, prompt: "Copy the bill number and the seller's GSTIN.", pdf: await halves(pdf), schema: Answer, effort: "medium" });
 }
 
-/** Between two different readings of a GSTIN, the one whose check character is right; otherwise the first. */
+/**
+ * Between two different readings of a GSTIN, the one whose check character is
+ * right; otherwise the first. An empty first reading stays empty: on a faint
+ * bill the second look has returned the buyer's GSTIN instead.
+ */
 export function pickGstin(first: string | null, second: string | null): string | null {
-  if (!first) return second;
+  if (!first) return null;
   return second && !validateGstin(first).valid && validateGstin(second).valid ? second : first;
 }
