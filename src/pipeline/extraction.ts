@@ -19,6 +19,8 @@ export const ExtractedLine = z.object({
   qty: z.number().nullable(),
   unit: z.string().nullable(),
   rate: money.nullable().describe("Unit price exactly as printed"),
+  discountPct: z.number().nullable().describe("Discount % on this line if exactly one is printed, e.g. 10. null if none, or if there are several"),
+  discount: money.nullable().describe("Total discount on this line in rupees if printed (add up trade, scheme and cash discount columns). null if none"),
   amount: money.nullable().describe("Line amount exactly as printed, even if it looks wrong"),
   taxRate: z.number().nullable().describe("GST % for this line if printed, e.g. 18"),
 });
@@ -47,6 +49,9 @@ export const Extraction = z.object({
   lines: z.array(ExtractedLine),
 
   subtotal: money.nullable().describe("Taxable value / subtotal before tax, as printed"),
+  discount: money
+    .nullable()
+    .describe("Discount taken off the whole bill below the lines, in rupees, as a positive number. null if none. Never repeat discounts already printed on the lines, or a total of them"),
   taxes: z
     .array(z.object({ label: z.string().describe("e.g. CGST, SGST, IGST"), rate: z.number().nullable(), amount: money }))
     .describe("Each tax amount printed on the invoice"),
@@ -96,6 +101,8 @@ Transcribe; never correct.
 - The vendor is the seller who issued the invoice. Kestrel Foods is the buyer; never return Kestrel's details as the vendor's.
 - Amounts are plain numbers: "1,59,300.00" → 159300.
 - Dates as YYYY-MM-DD. Indian invoices write dates day first: 05/11/2026 is 5 November 2026.
+- The pages may be phone photos: sideways, creased or stamped, and one bill can run over several pages. Read all lines across the pages, and the totals from the last page. Don't count "carried forward" amounts as lines.
+- Ignore pen ticks. If a line or number is crossed out or changed by hand, return what is printed and describe the mark in readingNotes.
 - Use null for anything not printed. Do not infer a PO number, due date or bank details that are not on the page.
 - pricesIncludeTax is true only when the invoice says rates or prices are inclusive of GST/tax.
 

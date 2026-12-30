@@ -1,6 +1,6 @@
 /**
  * POST /api/runs — start a run.
- *   multipart/form-data: file=<pdf>, [useCache=true|false]
+ *   multipart/form-data: file=<pdf>, or up to 10 file=<photo> of one bill in page order, [useCache=true|false]
  *   application/json:    { "sampleId": "HP-1", "useCache"?: boolean }
  *   If the reviewer saved their own AI key (encrypted cookie, see server/ai-key),
  *   the run uses it; otherwise the server's default model.
@@ -12,7 +12,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { handle } from "@/server/http";
-import { createRun, executeRun, failStaleRuns, HttpError, listRuns, validatePdf } from "@/server/runs";
+import { createRun, executeRun, failStaleRuns, HttpError, listRuns } from "@/server/runs";
+import { prepareUpload } from "@/server/upload";
 import { readSample } from "@/server/samples";
 import { inArray, count } from "drizzle-orm";
 import { withUserKey } from "@/lib/llm-context";
@@ -39,14 +40,11 @@ export async function POST(req: Request) {
     const type = req.headers.get("content-type") ?? "";
     if (type.includes("multipart/form-data")) {
       const form = await req.formData();
-      const f = form.get("file");
-      if (!(f instanceof File)) throw new HttpError(400, 'Attach the invoice PDF as the "file" field.');
-      const file = Buffer.from(await f.arrayBuffer());
-      validatePdf(file, f.name);
+      const files = form.getAll("file").filter((f) => f instanceof File);
+      const upload = await prepareUpload(await Promise.all(files.map(async (f) => ({ file: Buffer.from(await f.arrayBuffer()), name: f.name }))));
       const useCache = form.get("useCache");
       input = {
-        file,
-        fileName: f.name || "invoice.pdf",
+        ...upload,
         source: "upload",
         allowCachedExtraction: useCache === null ? undefined : useCache === "true",
       };

@@ -1,6 +1,6 @@
 # Invoice Desk
 
-Takes a vendor invoice PDF and produces a reasoned **approve / hold for review / reject** decision, with every step in between visible.
+Takes a vendor invoice (a PDF, or phone photos of a bill) and produces a reasoned **approve / hold for review / reject** decision, with every step in between visible.
 
 An LLM reads the invoice (Gemini free tier by default; Claude, Grok or the reviewer's own key optional), deterministic rules make the decision, and people review the exceptions.
 
@@ -55,7 +55,7 @@ pnpm dev                     # http://localhost:3000
 
 | Route | What it does |
 |---|---|
-| `POST /api/runs` | Start a run: multipart `file=<pdf>` (max 4 MB), or JSON `{"sampleId":"HP-1"}`. Returns `202 {id}` at once; the pipeline runs after the response (`after()`), saving each step as it finishes. Optional `useCache` overrides the demo setting |
+| `POST /api/runs` | Start a run: multipart `file=<pdf>`, or up to 10 photos of one bill as repeated `file` fields in page order (JPEG, PNG or WebP; 4 MB in total), which become one PDF, or JSON `{"sampleId":"HP-1"}`. Returns `202 {id}` at once; the pipeline runs after the response (`after()`), saving each step as it finishes. Optional `useCache` overrides the demo setting |
 | `GET /api/runs` | Runs, newest first. Filters: `status`, `decision`, `needsReview=1` (the review queue), `limit` |
 | `GET /api/runs/:id` | The run with its nine steps, rule results and reviews. The live view polls this |
 | `GET /api/runs/:id/file` | The invoice PDF (served from the private Blob store) |

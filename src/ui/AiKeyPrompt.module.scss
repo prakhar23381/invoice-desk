@@ -97,3 +97,15 @@
   background: $layer-selected-01;
   box-shadow: inset 3px 0 0 $interactive;
 }
+
+// Phones: no room beside the Settings item, so sit at the bottom of the screen.
+@media (max-width: 672px) {
+  .prompt {
+    inset: auto $spacing-05 $spacing-05 !important;
+    width: auto;
+
+    &::before {
+      display: none;
+    }
+  }
+}

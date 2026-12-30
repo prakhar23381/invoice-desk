@@ -14,52 +14,9 @@ import { poMatch } from "../src/pipeline/stages/po-match";
 import { selfCheck } from "../src/pipeline/stages/self-check";
 import { vendorMatch } from "../src/pipeline/stages/vendor-match";
 import type { ReferenceData, RuleOutcome } from "../src/pipeline/types";
+import { toExtraction } from "./helpers";
 
 const NOW = new Date("2026-11-29T12:00:00+05:30");
-
-interface GroundTruth {
-  vendorName: string;
-  vendorGstin: string;
-  invoiceNumber: string;
-  invoiceDate: string;
-  dueDate: string | null;
-  poReference: string | null;
-  currency: string;
-  pricesIncludeTax: boolean;
-  lines: { description: string; qty: number; unit: string; rate: number; amount: number }[];
-  subtotal: number;
-  taxTotal: number;
-  total: number;
-  bankAccount: string | null;
-  bankIfsc: string | null;
-}
-
-export function toExtraction(gt: GroundTruth): Extraction {
-  return {
-    isInvoice: true,
-    documentType: "tax invoice",
-    vendorName: gt.vendorName,
-    vendorGstin: gt.vendorGstin,
-    vendorAddress: null,
-    invoiceNumber: gt.invoiceNumber,
-    invoiceDate: gt.invoiceDate,
-    dueDate: gt.dueDate,
-    poReference: gt.poReference,
-    currency: gt.currency,
-    pricesIncludeTax: gt.pricesIncludeTax,
-    lines: gt.lines.map((l) => ({ ...l, hsn: null, taxRate: null })),
-    subtotal: gt.subtotal,
-    taxes: [],
-    taxTotal: gt.taxTotal,
-    total: gt.total,
-    bankAccount: gt.bankAccount,
-    bankIfsc: gt.bankIfsc,
-    bankName: null,
-    confidence: { vendor: "high", invoiceNumber: "high", invoiceDate: "high", poReference: "high", lines: "high", totals: "high", bankDetails: "high" },
-    sources: { vendorName: null, invoiceNumber: null, invoiceDate: null, poReference: null, total: null, bankAccount: null },
-    readingNotes: [],
-  };
-}
 
 function check(ex: Extraction, ref: ReferenceData) {
   const rules: RuleOutcome[] = [];

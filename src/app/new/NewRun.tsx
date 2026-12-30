@@ -1,6 +1,6 @@
 "use client";
 /**
- * New run: upload a PDF or start one of the bundled sample invoices. The
+ * New run: upload a PDF or phone photos, or start one of the bundled sample invoices. The
  * sample cards use neutral file names so the problem is discovered during
  * the run; what each one tests is shown once it has been run (PLAN §8.5).
  */
@@ -16,12 +16,16 @@ import { Page } from "@/ui/Page";
 import { DecisionLabel } from "@/ui/status";
 import { FileName } from "@/ui/FileName";
 import { HowItWorks } from "./HowItWorks";
+import { PhotoPages } from "./PhotoPages";
 import styles from "./NewRun.module.scss";
 import { providerName, useAiKeyStatus } from "@/ui/ai-key";
 import Link from "next/link";
 import { InfoTip } from "@/ui/InfoTip";
 
 type RunRow = { id: string; sampleId: string | null; decision: "approve" | "hold" | "reject" | null; status: string };
+
+const ACCEPT = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic", "application/pdf", "image/*"];
+const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
 export function NewRun() {
   const router = useRouter();
@@ -35,12 +39,21 @@ export function NewRun() {
   const runsOf = (sampleId: string) => (runs.data?.runs ?? []).filter((r) => r.sampleId === sampleId && r.status === "done");
   const firstRunOf = (sampleId: string) => runsOf(sampleId).at(-1);
 
+  /** Photos waiting to be checked and put in order; empty until some are added. */
+  const [photos, setPhotos] = useState<File[]>([]);
+
   const aiKey = useAiKeyStatus();
 
   // Next keeps this page alive (hidden) after we navigate to the run, and
   // runs effect clean-ups when it is hidden. Clear "Starting…" then, so the
   // cards are usable again when the reviewer comes back.
-  useEffect(() => () => setLaunching(null), []);
+  useEffect(
+    () => () => {
+      setLaunching(null);
+      setPhotos([]);
+    },
+    [],
+  );
 
   async function start(body: FormData | { sampleId: string }, key: string, fileName: string) {
     setError(null);
@@ -61,7 +74,7 @@ export function NewRun() {
   return (
     <Page
       title="New run"
-      description="Upload an invoice, or try a sample."
+      description="Upload a PDF or photos of a bill, or try a sample."
       info="You'll watch it go through every stage live: intake, AI reading, the checks and a decision."
     >
       {error ? (
@@ -69,20 +82,37 @@ export function NewRun() {
       ) : null}
 
       <section className={styles.upload}>
-        <FileUploaderDropContainer
-          labelText={launching === "upload" ? "Uploading…" : "Drag an invoice PDF here or click to choose one (max 4 MB)"}
-          accept={[".pdf", "application/pdf"]}
-          multiple={false}
-          disabled={!!launching}
-          onAddFiles={(_e, { addedFiles }) => {
-            const f = addedFiles[0];
-            if (!f) return;
-            const form = new FormData();
-            form.append("file", f);
-            void start(form, "upload", f.name);
-          }}
-        />
-        {launching === "upload" ? <InlineLoading description="Uploading and starting the run…" className={styles.uploading} /> : null}
+        {photos.length ? (
+          <PhotoPages
+            initial={photos}
+            disabled={!!launching}
+            onCancel={() => setPhotos([])}
+            onError={setError}
+            onSubmit={(files) => {
+              const form = new FormData();
+              for (const f of files) form.append("file", f);
+              return start(form, "upload", files[0].name);
+            }}
+          />
+        ) : (
+          <FileUploaderDropContainer
+            labelText={launching === "upload" ? "Uploading…" : "Drag an invoice PDF (max 4 MB) or photos of one bill here, or click to choose"}
+            accept={ACCEPT}
+            multiple
+            disabled={!!launching}
+            onAddFiles={(_e, { addedFiles }) => {
+              if (!addedFiles.length) return;
+              setError(null);
+              const pdfs = addedFiles.filter(isPdf);
+              if (!pdfs.length) return setPhotos(addedFiles);
+              if (addedFiles.length > 1) return setError("Upload one PDF, or photos of one bill, not both together.");
+              const form = new FormData();
+              form.append("file", pdfs[0]);
+              void start(form, "upload", pdfs[0].name);
+            }}
+          />
+        )}
+        {launching === "upload" && !photos.length ? <InlineLoading description="Uploading and starting the run…" className={styles.uploading} /> : null}
         <div className={styles.sectionHint}>
           {aiKey?.provider ? (
             <>

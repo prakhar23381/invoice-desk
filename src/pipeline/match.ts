@@ -3,6 +3,7 @@
  * Deliberately simple and explainable — every score can be read back as
  * "these words matched".
  */
+import { effectiveRate } from "./discount";
 import type { ExtractedLine } from "./extraction";
 import type { PoLineRec, PoRec } from "./types";
 
@@ -55,12 +56,13 @@ export function findPoByReference(
 
 export const isService = (hsn: string | null | undefined) => !!hsn && hsn.startsWith("99"); // SAC codes start with 99
 
-/** Invoice unit price without GST, for comparing with the PO (PO prices are net of tax). */
+/** Invoice unit price after the line discount and without GST, for comparing with the PO (PO prices are net of tax). */
 export function netRate(line: ExtractedLine, poLine: PoLineRec | undefined, pricesIncludeTax: boolean): number | null {
-  if (line.rate === null) return null;
-  if (!pricesIncludeTax) return line.rate;
+  const paid = effectiveRate(line);
+  if (paid === null) return null;
+  if (!pricesIncludeTax) return paid;
   const taxRate = line.taxRate ?? poLine?.taxRate ?? 0;
-  return line.rate / (1 + taxRate / 100);
+  return paid / (1 + taxRate / 100);
 }
 
 export interface LinePair {

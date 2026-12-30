@@ -10,6 +10,7 @@
  */
 import { round2, rupees } from "../../lib/money";
 import type { RuleSettings } from "../../lib/settings";
+import { hasLineDiscount } from "../discount";
 import type { Extraction } from "../extraction";
 import { findPoByReference, isService, netRate, pairLines, scorePoCandidate } from "../match";
 import type { PoCandidate, PoRec, PriorInvoice, ReferenceData, RuleOutcome, VendorRec } from "../types";
@@ -208,7 +209,7 @@ export function poMatch(ctx: Ctx): StageResult<PoMatchOutput> {
         const within = lineDiff <= allowed;
         priceIssues.push({
           action: within ? "note" : "hold",
-          msg: `${pl.description}: billed at ${rupees(round2(rate))} vs ${rupees(pl.unitPrice)} on the PO (+${pct}%, +${rupees(lineDiff)} on the line), ${within ? "within" : "above"} the tolerance of ${rupees(round2(allowed))}`,
+          msg: `${pl.description}: billed at ${rupees(round2(rate))}${hasLineDiscount(l) ? " after discount" : ""} vs ${rupees(pl.unitPrice)} on the PO (+${pct}%, +${rupees(lineDiff)} on the line), ${within ? "within" : "above"} the tolerance of ${rupees(round2(allowed))}`,
           evidence: { line: pl.lineNo, invoiceRate: round2(rate), poRate: pl.unitPrice, lineDiff, allowed: round2(allowed) },
         });
       } else if (diffPerUnit < -0.005) {

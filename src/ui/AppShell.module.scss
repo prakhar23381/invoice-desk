@@ -99,3 +99,46 @@
   padding: calc(3rem + #{$spacing-07}) $spacing-07 $spacing-09 calc(16rem + #{$spacing-07});
   background: $background;
 }
+
+// Phones: the side nav becomes a row under the header, so pages get the full width.
+@media (max-width: 672px) {
+  .sideNav:global(.cds--side-nav):global(.cds--side-nav) {
+    top: 3rem;
+    bottom: auto;
+    width: 100%;
+    max-width: none;
+    height: 3rem;
+    block-size: 3rem;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid $border-subtle-01;
+
+    :global(.cds--side-nav__items) {
+      display: flex;
+      padding: 0;
+      overflow: visible;
+    }
+    :global(.cds--side-nav__item) {
+      flex-shrink: 0;
+      width: auto;
+    }
+    :global(.cds--side-nav__link-text) {
+      overflow: visible;
+    }
+    :global(a.cds--side-nav__link) {
+      height: 3rem;
+      padding-inline: $spacing-05;
+    }
+    :global(.cds--side-nav__icon) {
+      display: none;
+    }
+  }
+  .navLabel {
+    gap: $spacing-03;
+  }
+  // Repeated class: Carbon indents the content beside a fixed nav with a more specific rule.
+  :global(.cds--side-nav) ~ .content.content.content {
+    margin: 6rem 0 0;
+    padding: $spacing-06 $spacing-05 $spacing-09;
+  }
+}

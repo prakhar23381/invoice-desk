@@ -17,23 +17,15 @@ import { decide } from "../pipeline/stages/decide";
 import { poMatch } from "../pipeline/stages/po-match";
 import { parseIsoDate } from "../pipeline/stages/common";
 import { STAGES, type Decision, type RuleOutcome, type RunResult, type Stage, type StepRecord } from "../pipeline/types";
+import { HttpError } from "./http-error";
 import { getSettings } from "./settings";
+
+export { HttpError };
 
 /** Vercel function limit for the routes that execute runs (seconds). */
 export const RUN_MAX_DURATION_S = 300;
 /** A run still "running" after this long was cut off by the platform. */
 const STALE_AFTER_MS = (RUN_MAX_DURATION_S + 30) * 1000;
-
-export const MAX_FILE_BYTES = 4 * 1024 * 1024;
-
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 // ---------- create ----------
 
@@ -44,15 +36,6 @@ export interface CreateRunInput {
   sampleId?: string;
   /** Override the demo setting for this run (true = may reuse a saved extraction). */
   allowCachedExtraction?: boolean;
-}
-
-/** Checks the upload is a PDF we can take. Throws HttpError otherwise. */
-export function validatePdf(file: Buffer, fileName: string) {
-  if (file.length === 0) throw new HttpError(400, "The file is empty.");
-  if (file.length > MAX_FILE_BYTES)
-    throw new HttpError(413, `The file is ${(file.length / 1024 / 1024).toFixed(1)} MB; the limit is 4 MB.`);
-  if (file.subarray(0, 5).toString("latin1") !== "%PDF-")
-    throw new HttpError(415, `${fileName} is not a PDF. Upload the invoice as a PDF file.`);
 }
 
 export async function createRun(input: CreateRunInput): Promise<{ id: string }> {
